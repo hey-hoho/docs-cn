@@ -5,10 +5,47 @@ summary: 了解 TiDB 的版本发布时间线。
 
 # TiDB 版本发布时间线
 
+<EmailSubscriptionWrapper />
+
 本文列出了所有已发布的 TiDB 版本，按发布时间倒序呈现。
+
+关于 TiDB 长期支持版本 (Long-Term Support, LTS) 的支持时间表，请参阅 [TiDB 版本周期支持策略](https://pingkai.cn/tidb-release-support-policy)。
 
 | 版本 | 发布日期 |
 | :--- | :--- |
+| [7.5.8](/releases/release-7.5.8.md) | 2026-09-17 |
+| [8.5.8](/releases/release-8.5.8.md) | 2026-08-27 |
+| [8.5.7](/releases/release-8.5.7.md) | 2026-07-09 |
+| [8.5.6](/releases/release-8.5.6.md) | 2026-04-14 |
+| [8.5.5](/releases/release-8.5.5.md) | 2026-01-15 |
+| [8.5.4](/releases/release-8.5.4.md) | 2025-11-27 |
+| [7.5.7](/releases/release-7.5.7.md) | 2025-09-04 |
+| [8.5.3](/releases/release-8.5.3.md) | 2025-08-14 |
+| [8.5.2](/releases/release-8.5.2.md) | 2025-06-12 |
+| [7.5.6](/releases/release-7.5.6.md)  | 2025-03-14 |
+| [6.5.12](/releases/release-6.5.12.md) | 2025-02-27 |
+| [8.5.1](/releases/release-8.5.1.md) | 2025-01-17 |
+| [7.5.5](/releases/release-7.5.5.md) | 2024-12-31 |
+| [8.1.2](/releases/release-8.1.2.md) | 2024-12-26 |
+| [8.5.0](/releases/release-8.5.0.md) | 2024-12-19 |
+| [7.1.6](/releases/release-7.1.6.md) | 2024-11-21 |
+| [8.4.0-DMR](/releases/release-8.4.0.md) | 2024-11-11 |
+| [7.5.4](/releases/release-7.5.4.md) | 2024-10-15 |
+| [6.5.11](/releases/release-6.5.11.md) | 2024-09-20 |
+| [8.1.1](/releases/release-8.1.1.md) | 2024-08-27 |
+| [8.3.0-DMR](/releases/release-8.3.0.md) | 2024-08-22 |
+| [7.5.3](/releases/release-7.5.3.md) | 2024-08-05 |
+| [8.2.0-DMR](/releases/release-8.2.0.md) | 2024-07-11 |
+| [6.5.10](/releases/release-6.5.10.md) | 2024-06-20 |
+| [7.5.2](/releases/release-7.5.2.md) | 2024-06-13 |
+| [8.1.0](/releases/release-8.1.0.md) | 2024-05-24 |
+| [7.1.5](/releases/release-7.1.5.md) | 2024-04-26 |
+| [6.5.9](/releases/release-6.5.9.md) | 2024-04-12 |
+| [8.0.0-DMR](/releases/release-8.0.0.md) | 2024-03-29 |
+| [7.1.4](/releases/release-7.1.4.md) | 2024-03-11 |
+| [7.5.1](/releases/release-7.5.1.md) | 2024-02-29 |
+| [6.5.8](/releases/release-6.5.8.md) | 2024-02-02 |
+| [7.6.0-DMR](/releases/release-7.6.0.md) | 2024-01-25 |
 | [6.5.7](/releases/release-6.5.7.md) | 2024-01-08 |
 | [7.1.3](/releases/release-7.1.3.md) | 2023-12-21 |
 | [6.5.6](/releases/release-6.5.6.md) | 2023-12-07 |
@@ -166,15 +203,15 @@ summary: 了解 TiDB 的版本发布时间线。
 | [2.0.0-rc.3](/releases/release-2.0-rc.3.md) | 2018-03-23 |
 | [2.0.0-rc.1](/releases/release-2.0-rc.1.md) | 2018-03-09 |
 | [1.1.0-beta](/releases/release-1.1-beta.md) | 2018-02-24 |
-| [1.0.8](https://docs.pingcap.com/tidb/dev/release-1.0.8) | 2018-02-11 |
-| [1.0.7](https://docs.pingcap.com/tidb/dev/release-1.0.7) | 2018-01-22 |
+| [1.0.8](https://docs.pingcap.com/tidb/stable/release-1.0.8) | 2018-02-11 |
+| [1.0.7](https://docs.pingcap.com/tidb/stable/release-1.0.7) | 2018-01-22 |
 | [1.1.0-alpha](/releases/release-1.1-alpha.md) | 2018-01-19 |
-| [1.0.6](https://docs.pingcap.com/tidb/dev/release-1.0.6) | 2018-01-08 |
-| [1.0.5](https://docs.pingcap.com/tidb/dev/release-1.0.5) | 2017-12-26 |
-| [1.0.4](https://docs.pingcap.com/tidb/dev/release-1.0.4) | 2017-12-11 |
-| [1.0.3](https://docs.pingcap.com/tidb/dev/release-1.0.3) | 2017-11-28 |
-| [1.0.2](https://docs.pingcap.com/tidb/dev/release-1.0.2) | 2017-11-13 |
-| [1.0.1](https://docs.pingcap.com/tidb/dev/release-1.0.1) | 2017-11-01 |
+| [1.0.6](https://docs.pingcap.com/tidb/stable/release-1.0.6) | 2018-01-08 |
+| [1.0.5](https://docs.pingcap.com/tidb/stable/release-1.0.5) | 2017-12-26 |
+| [1.0.4](https://docs.pingcap.com/tidb/stable/release-1.0.4) | 2017-12-11 |
+| [1.0.3](https://docs.pingcap.com/tidb/stable/release-1.0.3) | 2017-11-28 |
+| [1.0.2](https://docs.pingcap.com/tidb/stable/release-1.0.2) | 2017-11-13 |
+| [1.0.1](https://docs.pingcap.com/tidb/stable/release-1.0.1) | 2017-11-01 |
 | [1.0.0](/releases/release-1.0-ga.md) | 2017-10-16 |
 | [Pre-GA](/releases/release-pre-ga.md) | 2017-08-30 |
 | [rc4](/releases/release-rc.4.md) | 2017-08-04 |

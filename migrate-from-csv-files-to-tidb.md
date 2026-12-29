@@ -21,6 +21,8 @@ TiDB Lightning 支持读取 CSV 格式的文件，以及其他定界符格式，
 - 包含整张表数据的 CSV 文件，需命名为 `${db_name}.${table_name}.csv`。
 - 如果一张表分布于多个 CSV 文件，这些 CSV 文件命名需加上文件编号的后缀，如 `${db_name}.${table_name}.003.csv`。数字部分不需要连续，但必须递增，并且需要用零填充数字部分，保证后缀为同样长度。
 
+TiDB Lightning 将递归地寻找该目录下及其子目录内的所有 `.csv` 文件。
+
 ## 第 2 步：创建目标表结构
 
 CSV 文件自身未包含表结构信息。要将 CSV 数据导入 TiDB，就必须为数据提供表结构。可以通过以下任一方法创建表结构：
@@ -45,7 +47,9 @@ level = "info"
 file = "tidb-lightning.log"
 
 [tikv-importer]
-# "local"：默认使用该模式，适用于 TB 级以上大数据量，但导入期间下游 TiDB 无法对外提供服务。
+# "local"：默认使用该模式，适用于 TiB 级以上大数据量。导入期间，下游 TiDB 只能提供有限服务。如果 TiDB Lightning 版本为 v6.2.0 及以上且 TiDB 版本为 v6.1.0 及以上，TiDB Lightning 默认只会暂停目标表对应 Region 的调度。导入仍可能影响集群性能。
+# 导入期间，请勿对目标表执行 DDL 或 DML 操作。
+# 避免读取目标表，因为读取结果可能不一致。
 # "tidb"：TB 级以下数据量也可以采用 `tidb` 后端模式，下游 TiDB 可正常提供服务。关于导入模式更多信息请参阅：https://docs.pingcap.com/zh/tidb/stable/tidb-lightning-overview#tidb-lightning-整体架构
 backend = "local"
 # 设置排序的键值对的临时存放地址，目标路径必须是一个空目录，目录空间须大于待导入数据集的大小，建议设为与 `data-source-dir` 不同的磁盘目录并使用闪存介质，独占 IO 会获得更好的导入性能
@@ -61,6 +65,8 @@ data-source-dir = "${data-path}" # 本地或 S3 路径，例如：'s3://my-bucke
 separator = ','
 # 引用定界符，可以为零或多个字符。
 delimiter = '"'
+# 行结束符。默认将 \r、\n、\r\n 都作为行结束符处理。
+# terminator = "\r\n"
 # CSV 文件是否包含表头。
 # 如果为 true，则 lightning 会使用首行内容解析字段的对应关系。
 header = true
@@ -77,12 +83,12 @@ trim-last-separator = false
 
 [tidb]
 # 目标集群的信息
-host = ${host}                # 例如：172.16.32.1
-port = ${port}                # 例如：4000
-user = "${user_name}"         # 例如："root"
-password = "${password}"      # 例如："rootroot"
+host = "${host}"            # 例如：172.16.32.1
+port = ${port}              # 例如：4000
+user = "${user_name}"     # 例如："root"
+password = "${password}"  # 例如："rootroot"
 status-port = ${status-port}  # 导入过程 Lightning 需要在从 TiDB 的“状态端口”获取表结构信息，例如：10080
-pd-addr = "${ip}:${port}"     # 集群 PD 的地址，Lightning 通过 PD 获取部分信息，例如 172.16.31.3:2379。当 backend = "local" 时 status-port 和 pd-addr 必须正确填写，否则导入将出现异常。
+pd-addr = "${ip}:${port}" # 集群 PD 的地址，Lightning 通过 PD 获取部分信息，例如 172.16.31.3:2379。当 backend = "local" 时 status-port 和 pd-addr 必须正确填写，否则导入将出现异常。
 ```
 
 关于配置文件更多信息，可参阅 [TiDB Lightning 配置参数](/tidb-lightning/tidb-lightning-configuration.md)。
@@ -102,11 +108,16 @@ pd-addr = "${ip}:${port}"     # 集群 PD 的地址，Lightning 通过 PD 获取
 - delimiter 为空；
 - 每个字段不包含 CR (\\r）或 LF（\\n）。
 
+严格格式 `strict-format` 的 CSV 文件需要显式指定行结束符 `terminator`。
+
 如果你确认满足条件，可按如下配置开启 `strict-format` 模式以加快导入速度。
 
 ```toml
 [mydumper]
 strict-format = true
+
+[mydumper.csv]
+terminator = "\n" # 根据源文件实际使用的行结束符，将其设置为 "\n"、"\r" 或 "\r\n"。
 ```
 
 ## 第 5 步：执行导入
@@ -123,7 +134,6 @@ nohup tiup tidb-lightning -config tidb-lightning.toml > nohup.out 2>&1 &
 
 - 通过 `grep` 日志关键字 `progress` 查看进度，默认 5 分钟更新一次。
 - 通过监控面板查看进度，请参考 [TiDB Lightning 监控](/tidb-lightning/monitor-tidb-lightning.md)。
-- 通过 Web 页面查看进度，请参考 [Web 界面](/tidb-lightning/tidb-lightning-web-interface.md)。
 
 导入完毕后，TiDB Lightning 会自动退出。查看 `tidb-lightning.log` 日志末尾是否有 `the whole procedure completed` 信息，如果有，表示导入成功。如果没有，则表示导入遇到了问题，可根据日志中的 error 提示解决遇到的问题。
 

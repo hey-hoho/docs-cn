@@ -1,23 +1,28 @@
 ---
-title: UUID 最佳实践
-summary: 了解在 TiDB 中使用 UUID 的最佳实践和策略。
+title: 将 UUID 用作主键的最佳实践
+summary: 了解在 TiDB 中将 UUID 用作主键的最佳实践。
+aliases: ['/zh/tidb/stable/uuid/','/zh/tidb/dev/uuid/','/zh/tidbcloud/uuid/']
 ---
 
-# UUID 最佳实践
+# 将 UUID 用作主键的最佳实践
+
+通用唯一标识符 (UUID) 是分布式数据库中常用的主键替代方案，相较于自增整数，它具有独特优势。本文将介绍在 TiDB 中使用 UUID 的优势，并提供高效存储和索引 UUID 的最佳实践。
 
 ## UUID 概述
 
-通用唯一标识符（UUID）用作主键而不是 `AUTO_INCREMENT` 整数值时，可以提供以下好处：
+当用作主键时，UUID 相较于 [`AUTO_INCREMENT`](/auto-increment.md) 整数具有以下优势：
 
 - UUID 可以在多个系统生成，而不会产生冲突。某些情况下可以减少到 TiDB 的网络往返次数，从而提高性能。
 - 绝大多数编程语言和数据库系统都支持 UUID。
-- 用在 URL 中时，UUID 不容易被枚举攻击。相比之下，使用 `auto_increment` 数字，则很容易让发票 ID 或用户 ID 被猜出。
+- 用在 URL 中时，UUID 不容易被枚举攻击。相比之下，使用 `AUTO_INCREMENT` 数字，则很容易让发票 ID 或用户 ID 被猜出。
 
 ## 最佳实践
 
+本节介绍在 TiDB 中存储和索引 UUID 的最佳实践。
+
 ### 二进制存储
 
-UUID 文本是一个包含 36 字符的字符串，如 `ab06f63e-8fe7-11ec-a514-5405db7aad56`。使用 `UUID_TO_BIN()` 可将 UUID 文本格式转换为 16 字节的二进制格式。这样，你可以将文本存储在 `BINARY(16)` 列中。检索 UUID 时，可以使用 `BIN_TO_UUID()` 函数再将其转换回文本格式。
+UUID 文本是一个包含 36 字符的字符串，如 `ab06f63e-8fe7-11ec-a514-5405db7aad56`。使用 [`UUID_TO_BIN()`](/functions-and-operators/miscellaneous-functions.md#uuid_to_bin) 可将 UUID 文本格式转换为 16 字节的二进制格式。这样，你可以将文本存储在 [`BINARY(16)`](/data-type-string.md#binary-类型) 列中。检索 UUID 时，可以使用 [`BIN_TO_UUID()`](/functions-and-operators/miscellaneous-functions.md#bin_to_uuid) 函数再将其转换回文本格式。
 
 ### UUID 格式二进制顺序和聚簇主键
 
@@ -27,7 +32,7 @@ UUID 文本是一个包含 36 字符的字符串，如 `ab06f63e-8fe7-11ec-a514-
 
 为了演示 `swap_flag` 的效果，本文以表结构相同的两张表为例。区别在于，`uuid_demo_1` 表中插入的数据使用 `UUID_TO_BIN(?, 0)`，而 `uuid_demo_2` 表中使用 `UUID_TO_BIN(?, 1)`。
 
-在如下的[流量可视化页面](/dashboard/dashboard-key-visualizer.md)，你可以看到写入操作集中在 `uuid_demo_2` 表的单个 Region 中，而这个表中的二进制格式字段顺序被调换过。
+在如下的[流量可视化页面](/dashboard/dashboard-key-visualizer.md) (Key Visualizer)，你可以看到写入操作集中在 `uuid_demo_2` 表的单个 Region 中，而这个表中的二进制格式字段顺序被调换过。
 
 ![Key Visualizer](/media/best-practices/uuid_keyviz.png)
 
@@ -46,6 +51,11 @@ CREATE TABLE `uuid_demo_2` (
   PRIMARY KEY (`uuid`) CLUSTERED
 )
 ```
+
+关于流量可视化页面的更多信息，参见：
+
+- TiDB 的[流量可视化页面](/dashboard/dashboard-key-visualizer.md)
+- TiDB Cloud 的[流量可视化页面](https://docs.pingcap.com/zh/tidbcloud/tune-performance/#key-visualizer)
 
 ## 与 MySQL 兼容性
 

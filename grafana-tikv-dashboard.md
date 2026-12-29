@@ -1,6 +1,7 @@
 ---
 title: TiKV 监控指标详解
 aliases: ['/docs-cn/dev/grafana-tikv-dashboard/','/docs-cn/dev/reference/key-monitoring-metrics/tikv-dashboard/']
+summary: TiKV 监控指标详解：TiUP 部署 TiDB 集群时，一键部署监控系统 (Prometheus & Grafana)，监控架构详见 TiDB 监控框架概述。Grafana Dashboard 分为 PD、TiDB、TiKV、Node_exporter、Overview、Performance_overview 等。对于日常运维，通过观察 TiKV-Details 面板上的指标，可以了解 TiKV 当前的状态。根据性能地图，可以检查集群的状态是否符合预期。TiKV-Details 默认的监控信息包括 Cluster、Errors、Server、gRPC、Thread CPU、PD、Raft IO、Raft process、Raft message、Raft propose、Raft admin、Local reader、Unified Read Pool、Storage、Flow Control、Scheduler 等。
 ---
 
 # TiKV 监控指标详解
@@ -11,7 +12,7 @@ aliases: ['/docs-cn/dev/grafana-tikv-dashboard/','/docs-cn/dev/reference/key-mon
 
 ## TiKV-Details 面板
 
-对于日常运维，通过观察 **TiKV-Details** 面板上的指标，可以了解 TiKV 当前的状态。根据[性能地图](https://asktug.com/_/tidb-performance-map/#/)可以检查集群的状态是否符合预期。
+对于日常运维，通过观察 **TiKV-Details** 面板上的指标，可以了解 TiKV 当前的状态。
 
 以下为 **TiKV-Details** 默认的监控信息：
 
@@ -68,9 +69,9 @@ aliases: ['/docs-cn/dev/grafana-tikv-dashboard/','/docs-cn/dev/reference/key-mon
 - Average gRPC message duration：gRPC 请求平均的执行时间
 - gRPC batch size：TiDB 与 TiKV 之间 grpc 请求的 batch 大小
 - raft message batch size：TiKV 与 TiKV 之间 raft 消息的 batch 大小
-- gRPC request sources QPS: 不同 gRPC 请求来源的速度
-- gRPC request sources duration: 不同 gRPC 请求来源的执行总时间
-- gRPC resource group QPS: 不同 resource group 的 gRPC 请求速度 
+- gRPC request sources QPS：不同 gRPC 请求来源的速度
+- gRPC request sources duration：不同 gRPC 请求来源的执行总时间
+- gRPC resource group QPS：不同 resource group 的 gRPC 请求速度
 
 ### Thread CPU
 
@@ -90,7 +91,7 @@ aliases: ['/docs-cn/dev/grafana-tikv-dashboard/','/docs-cn/dev/reference/key-mon
 - CDC Worker CPU：CDC Worker 线程的 CPU 使用率
 - CDC endpoint CPU：CDC endpoint 的 CPU 使用率
 - Raftlog fetch worker CPU：Async raft log fetcher worker 的 CPU 使用率
-- TSO Worker CPU: TSO Worker 线程的 CPU 使用率
+- TSO Worker CPU：TSO Worker 线程的 CPU 使用率
 
 ### PD
 
@@ -113,13 +114,13 @@ aliases: ['/docs-cn/dev/grafana-tikv-dashboard/','/docs-cn/dev/reference/key-mon
 ### Raft process
 
 - Ready handled：Raft 中不同 ready 类型的 ops
-    - count: 批量处理 ready 的 ops
-    - has_ready_region: 获得 ready 的 Region 的 ops
-    - pending_region: 被检查是否获得 ready 的 Region 的 ops，v3.0.0 后废弃
-    - message: ready 内待发送 message 的 ops
-    - append: ready 内 Raft log entry 的 ops
-    - commit: ready 内 committed Raft log entry 的 ops
-    - snapshot: 携带 snapshot 的 ready 的 ops
+    - count：批量处理 ready 的 ops
+    - has_ready_region：获得 ready 的 Region 的 ops
+    - pending_region：被检查是否获得 ready 的 Region 的 ops，v3.0.0 后废弃
+    - message：ready 内待发送 message 的 ops
+    - append：ready 内 Raft log entry 的 ops
+    - commit：ready 内 committed Raft log entry 的 ops
+    - snapshot：携带 snapshot 的 ready 的 ops
 - Max Duration of Raft store events：raftstore 处理事件最慢一次所花费的时间
 - Replica read lock checking duration：处理 Replica Read 时检查 lock 所花费的时间
 - Peer msg length distribution：每个 TiKV 中每个 region 一次性处理 Peer 消息的个数，消息越多说明 peer 越繁忙。
@@ -345,6 +346,7 @@ aliases: ['/docs-cn/dev/grafana-tikv-dashboard/','/docs-cn/dev/reference/key-mon
 - Bytes/Write：每次写的大小
 - Compaction flow：compaction 相关的流量
 - Compaction pending bytes：等待 compaction 的大小
+- Compaction Job Size(files)：单个 compaction 任务涉及的 SST 文件数量
 - Read amplification：每个 TiKV 实例的读放大
 - Compression ratio：每一层的压缩比
 - Number of snapshots：每个 TiKV 的 snapshot 的数量
@@ -407,6 +409,35 @@ aliases: ['/docs-cn/dev/grafana-tikv-dashboard/','/docs-cn/dev/reference/key-mon
 - Blob GC output file size：Titan GC 输出文件的大小
 - Blob GC file count：Titan GC 涉及的 blob 文件数量
 
+### In Memory Engine
+
+以下为 [TiKV MVCC 内存引擎](/tikv-in-memory-engine.md) (In-Memory Engine, IME) 的监控指标。
+
+- Ops：每秒列族操作次数
+- Read MBps：RocksDB 和内存引擎的总体读流量（字节）
+- Coprocessor Handle duration：处理 coprocessor 请求的耗时
+- Region Cache Hit：从 Region 缓存中成功读取数据的次数
+- Region Cache Hit Rate：Region 缓存的命中率
+- Region Cache Miss Reason：从 Region 缓存中读取数据失败的原因
+- Memory Usage：内存引擎的内存使用情况
+- Region Count：不同类型的 Region 的数量
+- GC Filter：垃圾回收 (GC) 过程中过滤相关的信息
+- Region GC Duration：Region 垃圾回收的耗时
+- Region Load Duration：加载 Region 的耗时
+- Region Load Count：每秒加载的 Region 的数量
+- Region Eviction Duration：驱逐 Region 的耗时
+- Region Eviction Count：每秒驱逐的 Region 的数量
+- Write duration：写操作的耗时
+- 99% In-memory engine write duration per server：内存引擎每秒写操作的 99% 耗时
+- Prepare for write duration：准备写操作的耗时
+- 99% In-memory engine prepare for write duration per server：内存引擎每秒准备写操作的 99% 耗时
+- Iterator operations：不同类型的 iterator 操作的数量
+- Seek duration：seek 操作的耗时
+- Oldest Auto GC SafePoint：内存引擎缓存的 Region 中，最早的自动 GC safepoint
+- Newest Auto GC SafePoint：内存引擎缓存的 Region 中，最新的自动 GC safepoint
+- Auto GC SafePoint Gap：内存引擎缓存的 Region 中，最新的自动 GC safepoint 和最早的自动 GC safepoint 之间的时间差
+- Auto GC SafePoint Gap With TiKV：TiKV 的自动 GC safepoint 和内存引擎缓存的 Region 中最早的自动 GC safepoint 之间的时间差
+
 ### Pessimistic Locking
 
 - Lock Manager Thread CPU：lock manager 的线程 CPU 使用率
@@ -419,17 +450,17 @@ aliases: ['/docs-cn/dev/grafana-tikv-dashboard/','/docs-cn/dev/reference/key-mon
 - Total pessimistic locks memory size：内存悲观锁占用内存的总大小
 - In-memory pessimistic locking result：将悲观锁仅保存到内存的结果，其中 full 表示因为超过内存限制而无法将悲观锁保存至内存的次数
 
-### Resolved-TS
+### Resolved TS
 
-- Resolved-TS worker CPU：resolved-ts worker 线程的 CPU 使用率
-- Advance-TS worker CPU：advance-ts worker 线程的 CPU 使用率
-- Scan lock worker CPU：scan lock worker 线程的 CPU 使用率
+- Resolved TS Worker CPU：resolved-ts worker 线程的 CPU 使用率
+- Advance ts Worker CPU：advance-ts worker 线程的 CPU 使用率
+- Scan lock Worker CPU：scan lock worker 线程的 CPU 使用率
 - Max gap of resolved-ts：在当前 TiKV 中，所有活跃 Region 的 resolved-ts 与当前时间的最大差值
-- Max gap of safe-ts：在当前 TiKV 中，所有活跃 Region 的 safe-ts 与当前时间的最大差值
+- Max gap of follower safe-ts：在当前 TiKV 中，Follower 中最小的非零 safe-ts 与当前时间的最大差值
 - Min Resolved TS Region：resolved-ts 最小的 Region 的 ID
-- Min Safe TS Region：safe-ts 最小的 Region 的 ID
-- Check Leader Duration：处理 leader 请求所花费的时间的直方图，从发送请求到接收到 leader 的响应
-- Max gap of resolved-ts in Region leaders：在当前 TiKV 中，所有活跃 Region 的 resolved-ts 与当前时间的最大差值，只包含 Region leader
+- Min Safe TS Follower Region：safe-ts 最小的 Follower Region 的 ID
+- Check leader duration：处理 leader 请求所花费的时间的直方图，从发送请求到接收到 leader 的响应
+- Max gap of resolved-ts in region leaders：在当前 TiKV 中，所有活跃 Region 的 resolved-ts 与当前时间的最大差值，只包含 Region leader
 - Min Leader Resolved TS Region：resolved-ts 最小的 Region 的 ID，只包含 Region leader
 - Lock heap size：resolved-ts 模块中用于跟踪锁的堆的大小
 
@@ -455,6 +486,41 @@ aliases: ['/docs-cn/dev/grafana-tikv-dashboard/','/docs-cn/dev/reference/key-mon
 - Encryption meta files size：加密相关的元数据文件的大小
 - Encrypt/decrypt data nanos：每次加密/解密数据的耗时的直方图
 - Read/write encryption meta duration：每秒钟读写加密文件所耗费的时间
+
+### Log Backup
+
+- Handle Event Rate：处理写入事件的速度。
+- Initial Scan Generate Event Throughput：创建新的监听流时，增量扫描的速度。
+- Abnormal Checkpoint TS Lag：各个任务当前 Checkpoint TS 到现在时间的 Lag。
+- Memory Of Events：增量扫描产生的临时数据占用内存的估计值。
+- Observed Region Count：目前监听的 Region 数量。
+- Errors：可重试、非致命错误的数量及类型。
+- Fatal Errors：致命错误的数量及类型。通常致命错误会导致任务暂停。
+- Checkpoint TS of Tasks：各个任务的 Checkpoint TS。
+- Flush Duration：将缓存数据移动到外部存储的耗时的热力图。
+- Initial Scanning Duration：创建新的监听流时，增量扫描的耗时的热力图。
+- Convert Raft Event Duration：创建监听流后，转化 Raft 日志项为备份数据的耗时的热力图。
+- Command Batch Size：监听到的 Raft Command 的 Batch 大小（单个 Raft Group 内）。
+- Save to Temp File Duration：将一批备份数据（跨越数个 Task）暂存到临时文件区的耗时的热力图。
+- Write to Temp File Duration：将一批备份数据（来自某个 Task）暂存到临时文件区的耗时的热力图。
+- System Write Call Duration：将一批备份数据（来自某个 Region）写入到临时文件耗时的热力图。
+- Internal Message Type：TiKV 内部负责日志备份的 Actor 收到的消息的类型。
+- Internal Message Handling Duration (P90|P99)：消费、处理各个类型消息的速度。
+- Initial Scan RocksDB Throughput：增量扫描过程中，RocksDB 内部记录产生的读流量。
+- Initial Scan RocksDB Operation：增量扫描过程中，RocksDB 内部记录的各个操作的数量。
+- Initial Scanning Trigger Reason：触发增量扫描的原因。
+- Region Checkpoint Key Putting：向 PD 记录 Checkpoint 的操作的数量。
+
+> **注意：**
+>
+> 以下这些监控指标的数据源都是 TiDB 节点，但是对日志备份流程有一些影响。因此，为了方便查阅，将其放在了 **TiKV Details** 面板中。大部分时候 TiKV 会主动“推送”进度，但以下部分监控偶尔没有数据采样也属于正常现象。
+
+- Request Checkpoint Batch Size：日志备份协调器请求各个 TiKV 的 Checkpoint 信息时的请求攒批大小。
+- Tick Duration \[P99|P90\]：协调器内部 Tick 的耗时。
+- Region Checkpoint Failure Reason：协调器内部无法推进某个 Region Checkpoint 的原因。
+- Request Result：协调器推进 Region Checkpoint 的成功或失败的记录。
+- Get Region Operation Count：协调器向 PD 请求 Region 信息的次数。
+- Try Advance Trigger Time：协调器尝试推进 Checkpoint 的耗时。
 
 ### 面板常见参数的解释
 

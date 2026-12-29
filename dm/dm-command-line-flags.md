@@ -76,6 +76,12 @@ aliases: ['/docs-cn/tidb-data-migration/dev/command-line-flags/']
 - 默认值为 `"http://127.0.0.1:8291"`
 - 必选参数
 
+### `--secret-key-path`
+
+- 自定义加解密密钥路径
+- 默认值为 `""`
+- 可选参数
+
 ## DM-worker
 
 ### `--advertise-addr`
@@ -108,6 +114,12 @@ aliases: ['/docs-cn/tidb-data-migration/dev/command-line-flags/']
 - 默认值为 `"info"`
 - 可选参数
 
+### `--redact-info-log` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
+
+- 控制是否在 DM-worker 中启用日志脱敏。启用后，DM-worker 会将日志中的敏感信息替换为 `?`。
+- 默认值为 `true`
+- 可选参数。将其设置为 `false` 可禁用日志脱敏。显式指定的命令行参数值会覆盖配置文件中的 [`redact-info-log`](/dm/dm-worker-configuration-file.md#redact-info-log-从-v859-和-v900-版本开始引入)。
+
 ### `--name`
 
 - DM-worker 节点名称
@@ -133,15 +145,3 @@ aliases: ['/docs-cn/tidb-data-migration/dev/command-line-flags/']
 - dmctl 要连接的集群的任意 DM-master 节点的 `{advertise-addr}`
 - 默认值为 `""`
 - 需要与 DM-master 交互时为必选参数
-
-### `--encrypt`
-
-- 将明文数据库密码加密成密文
-- 默认值为 `""`
-- 指定该参数时，仅用于加密明文而不会与 DM-master 交互
-
-### `--decrypt`
-
-- 将使用 dmctl 加密过的密文解密为明文
-- 默认值为 `""`
-- 指定该参数时，仅用于解密密文而不会与 DM-master 交互

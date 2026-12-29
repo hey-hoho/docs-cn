@@ -5,7 +5,7 @@ summary: 了解 INFORMATION_SCHEMA 表 `PARTITIONS`。
 
 # PARTITIONS
 
-`PARTITIONS` 表提供有关分区表的信息。
+`PARTITIONS` 表提供有关[分区表](/partitioned-table.md)的信息。
 
 ```sql
 USE INFORMATION_SCHEMA;
@@ -45,8 +45,9 @@ DESC PARTITIONS;
 | TABLESPACE_NAME               | varchar(64)  | YES  |      | NULL    |       |
 | TIDB_PARTITION_ID             | bigint(21)   | YES  |      | NULL    |       |
 | TIDB_PLACEMENT_POLICY_NAME    | varchar(64)  | YES  |      | NULL    |       |
+| TIDB_AFFINITY                 | varchar(128) | YES  |      | NULL    |       |
 +-------------------------------+--------------+------+------+---------+-------+
-27 rows in set (0.00 sec)
+28 rows in set (0.00 sec)
 ```
 
 ```sql
@@ -85,6 +86,7 @@ SUBPARTITION_ORDINAL_POSITION: NULL
               TABLESPACE_NAME: NULL
             TIDB_PARTITION_ID: 89
    TIDB_PLACEMENT_POLICY_NAME: NULL
+                TIDB_AFFINITY: NULL
 *************************** 2. row ***************************
                 TABLE_CATALOG: def
                  TABLE_SCHEMA: test
@@ -113,5 +115,10 @@ SUBPARTITION_ORDINAL_POSITION: NULL
               TABLESPACE_NAME: NULL
             TIDB_PARTITION_ID: 90
    TIDB_PLACEMENT_POLICY_NAME: NULL
+                TIDB_AFFINITY: NULL
 2 rows in set (0.00 sec)
 ```
+
+## 另请参阅
+
+- [用 EXPLAIN 查看分区查询的执行计划](/explain-partitions.md)

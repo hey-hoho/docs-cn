@@ -2,13 +2,25 @@
 #
 # In addition to verify-links.sh, this script additionally check anchors.
 #
-# See https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally if you meet permission problems when executing npm install.
+# Install the pinned local tools with `npm ci --ignore-scripts --include=dev`.
 
-ROOT=$(unset CDPATH && cd $(dirname "${BASH_SOURCE[0]}")/.. && pwd)
-cd $ROOT
+ROOT=$(unset CDPATH && cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$ROOT" || exit 1
 
-yarn add remark-cli@9.0.0 remark-lint@8.0.0 @breeswish-org/remark-lint-pingcap-docs-anchor@1.1.2
+# Require the repo-local version installed from package-lock.json.
+if [ ! -x "$ROOT/node_modules/.bin/remark" ]; then
+    echo "error: local remark is missing or not executable. Run npm ci --ignore-scripts --include=dev." >&2
+    exit 1
+fi
+REMARK_CMD=("$ROOT/node_modules/.bin/remark")
 
 echo "info: checking links anchors under $ROOT directory..."
 
-yarn remark --ignore-path .gitignore -u lint -u @breeswish-org/remark-lint-pingcap-docs-anchor . --frail --quiet
+"${REMARK_CMD[@]}" \
+  --ignore-path .gitignore \
+  --ignore-pattern '.*/**' \
+  -u lint \
+  -u @breeswish-org/remark-lint-pingcap-docs-anchor \
+  . \
+  --frail \
+  --quiet

@@ -11,8 +11,6 @@ summary: 了解 information_schema 表 `ANALYZE_STATUS`。
 
 从 TiDB v6.1.0 起，可以通过系统表 `mysql.analyze_jobs` 查看过去 7 天内的历史任务记录。
 
-{{< copyable "sql" >}}
-
 ```sql
 USE information_schema;
 DESC analyze_status;
@@ -40,8 +38,6 @@ DESC analyze_status;
 14 rows in set (0.00 sec)
 ```
 
-{{< copyable "sql" >}}
-
 ```sql
 SELECT * FROM information_schema.analyze_status;
 ```
@@ -66,7 +62,7 @@ SELECT * FROM information_schema.analyze_status;
 * `TABLE_SCHEMA`：表所属的数据库的名称。
 * `TABLE_NAME`：表的名称。
 * `PARTITION_NAME`：分区表的名称。
-* `JOB_INFO`：`ANALYZE` 任务的信息。如果分析索引，该信息会包含索引名。当 `tidb_analyze_version = 2` 时，该信息会包含采样率等配置项。
+* `JOB_INFO`：`ANALYZE` 子任务的简要描述。该描述包含 `ANALYZE` 的作用域（例如列、索引或全局统计信息合并），并可能包含实际生效的选项，例如 `buckets`、`topn`、`samplerate` 或 `samples`。
 * `PROCESSED_ROWS`：已经处理的行数。
 * `START_TIME`：`ANALYZE` 任务的开始时间。
 * `END_TIME`：`ANALYZE` 任务的结束时间。
@@ -77,3 +73,8 @@ SELECT * FROM information_schema.analyze_status;
 * `REMAINING_SECONDS`：执行任务预计还需要多少秒才能完成。
 * `PROGRESS`：执行任务的进度。
 * `ESTIMATED_TOTAL_ROWS`：执行任务需要分析的总行数。
+
+## 另请参阅
+
+- [`ANALYZE TABLE`](/sql-statements/sql-statement-analyze-table.md)
+- [`SHOW ANALYZE STATUS`](/sql-statements/sql-statement-show-analyze-status.md)

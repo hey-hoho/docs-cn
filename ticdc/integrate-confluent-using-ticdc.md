@@ -1,9 +1,9 @@
 ---
-title: 与 Confluent Cloud 和 Snowflake 进行数据集成
+title: 与 Confluent Cloud 和 Snowflake、ksqlDB、SQL Server 进行数据集成
 summary: 了解如何使用 TiCDC 从 TiDB 同步数据至 Confluent Cloud 以及 Snowflake、ksqlDB、SQL Server。
 ---
 
-# 与 Confluent Cloud 和 Snowflake 进行数据集成
+# 与 Confluent Cloud 和 Snowflake、ksqlDB、SQL Server 进行数据集成
 
 Confluent 是一个兼容 Apache Kafka 的数据流平台，能够访问、存储和管理连续的实时流数据，具备丰富的数据集成能力。自 v6.1.0 开始，TiCDC 支持将增量变更数据以 Avro 格式输出到 Confluent。本文档介绍如何使用 [TiCDC](/ticdc/ticdc-overview.md) 将 TiDB 的增量数据同步到 Confluent Cloud，并借助 Confluent Cloud 的能力最终将数据分别同步到 Snowflake、ksqlDB、SQL Server。主要内容包括：
 
@@ -87,7 +87,7 @@ Confluent 是一个兼容 Apache Kafka 的数据流平台，能够访问、存�
 
     根据 Avro 协议和 Confluent Connector 的要求和规范，每张表的增量数据需要发送到独立的 Topic 中，并且每个事件需要按照主键值分发 Partition。因此，需要创建一个名为 `changefeed.conf` 的配置文件，填写如下内容：
 
-    ```conf
+    ```
     [sink]
     dispatchers = [
     {matcher = ['*.*'], topic = "tidb_{schema}_{table}", partition="index-value"},
@@ -198,8 +198,8 @@ Snowflake 是一种云原生数据仓库。借助 Confluent 的能力，你只�
 
 ```
 CREATE TABLE `item` (
-  `i_id` int(11) NOT NULL,
-  `i_im_id` int(11) DEFAULT NULL,
+  `i_id` int NOT NULL,
+  `i_im_id` int DEFAULT NULL,
   `i_name` varchar(24) DEFAULT NULL,
   `i_price` decimal(5,2) DEFAULT NULL,
   `i_data` varchar(50) DEFAULT NULL,

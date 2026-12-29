@@ -8,11 +8,9 @@ aliases: ['/docs-cn/dev/keywords/','/docs-cn/dev/keywords-and-reserved-words/','
 
 本文介绍 TiDB 的关键字，对保留字和非保留字作出区分，并汇总所有的关键字以供查询使用。
 
-关键字是 SQL 语句中具有特殊含义的单词，例如 `SELECT`，`UPDATE`，`DELETE` 等等。它们之中有的能够直接作为标识符，被称为**非保留关键字**（简称**非保留字**），但有需要经过特殊处理才能作为标识符的字，被称为**保留关键字**（简称**保留字**）。但是，也存在一些特殊的非保留关键字，有时候可能也需要进行特殊处理，推荐你将它们当作保留关键字处理。
+关键字是 SQL 语句中具有特殊含义的单词，例如  [`SELECT`](/sql-statements/sql-statement-select.md)、[`UPDATE`](/sql-statements/sql-statement-update.md) 和 [`DELETE`](/sql-statements/sql-statement-delete.md) 等等。它们之中有的能够直接作为标识符，被称为**非保留关键字**（简称**非保留字**），但有需要经过特殊处理才能作为标识符的字，被称为**保留关键字**（简称**保留字**）。
 
 对于保留字，必须使用反引号包裹，才能作为标识符被使用。例如：
-
-{{< copyable "sql" >}}
 
 ```sql
 CREATE TABLE select (a INT);
@@ -21,8 +19,6 @@ CREATE TABLE select (a INT);
 ```
 ERROR 1105 (HY000): line 0 column 19 near " (a INT)" (total length 27)
 ```
-
-{{< copyable "sql" >}}
 
 ```sql
 CREATE TABLE `select` (a INT);
@@ -34,8 +30,6 @@ Query OK, 0 rows affected (0.09 sec)
 
 而非保留字则不需要反引号也能直接作为标识符。例如 `BEGIN` 和 `END` 是非保留字，以下语句能够正常执行：
 
-{{< copyable "sql" >}}
-
 ```sql
 CREATE TABLE `select` (BEGIN int, END int);
 ```
@@ -44,9 +38,9 @@ CREATE TABLE `select` (BEGIN int, END int);
 Query OK, 0 rows affected (0.09 sec)
 ```
 
-有一种特殊情况，如果使用了限定符 `.`，那么也不需要用反引号：
+从 v8.5.9 和 v9.0.0 开始，`AUTO` 是非保留关键字。将 `AUTO` 用作角色名时，需要使用反引号包裹，例如 ``CREATE ROLE `auto`;`` 或 ``SET ROLE `auto`;``。
 
-{{< copyable "sql" >}}
+有一种特殊情况，如果使用了限定符 `.`，那么也不需要用反引号：
 
 ```sql
 CREATE TABLE test.select (BEGIN int, END int);
@@ -56,9 +50,13 @@ CREATE TABLE test.select (BEGIN int, END int);
 Query OK, 0 rows affected (0.08 sec)
 ```
 
+TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/information-schema/information-schema-keywords.md) 表，可以用于查询 TiDB 中所有的关键字。
+
+你可以使用系统变量 [`tidb_enable_window_function`](/system-variables.md#tidb_enable_window_function) 控制[窗口函数](/functions-and-operators/window-functions.md)中的关键词是否在语法树中生效。将 `tidb_enable_window_function` 设置为 `OFF`，则窗口函数中的单词将不再作为关键词。
+
 ## 关键字列表
 
-下表列出了 TiDB 中所有的关键字。其中保留字用 `(R)` 来标识。[窗口函数](/functions-and-operators/window-functions.md)的保留字用 `(R-Window)` 来标识。需要用反引号 `` ` `` 包裹的特殊非保留字用 `(S)` 来标识。
+下表列出了 TiDB 中所有的关键字。其中保留字用 `(R)` 来标识。[窗口函数](/functions-and-operators/window-functions.md)的保留字用 `(R-Window)` 来标识。
 
 <TabsPanel letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ" />
 
@@ -67,11 +65,14 @@ Query OK, 0 rows affected (0.08 sec)
 - ACCOUNT
 - ACTION
 - ADD (R)
+- ADD_COLUMNAR_REPLICA_ON_DEMAND
 - ADMIN
 - ADVISE
 - AFTER
+- AFFINITY
 - AGAINST
 - AGO
+- ALERT
 - ALGORITHM
 - ALL (R)
 - ALTER (R)
@@ -79,16 +80,20 @@ Query OK, 0 rows affected (0.08 sec)
 - ANALYZE (R)
 - AND (R)
 - ANY
+- APPLY
 - ARRAY (R)
 - AS (R)
 - ASC (R)
 - ASCII
+- ASYNC
 - ATTRIBUTE
 - ATTRIBUTES
+- AUTO
 - AUTO_ID_CACHE
 - AUTO_INCREMENT
 - AUTO_RANDOM
 - AUTO_RANDOM_BASE
+- AUTOEXTEND_SIZE
 - AVG
 - AVG_ROW_LENGTH
 
@@ -140,6 +145,7 @@ Query OK, 0 rows affected (0.08 sec)
 - CHECK (R)
 - CHECKPOINT
 - CHECKSUM
+- CHECKSUM_CONCURRENCY
 - CIPHER
 - CLEANUP
 - CLIENT
@@ -154,13 +160,18 @@ Query OK, 0 rows affected (0.08 sec)
 - COLUMN (R)
 - COLUMN_FORMAT
 - COLUMN_STATS_USAGE
+- COLUMNAR
 - COLUMNS
 - COMMENT
 - COMMIT
 - COMMITTED
 - COMPACT
+- COMPARE
+- COMPLETE
 - COMPRESSED
 - COMPRESSION
+- COMPRESSION_LEVEL
+- COMPRESSION_TYPE
 - CONCURRENCY
 - CONFIG
 - CONNECTION
@@ -212,6 +223,7 @@ Query OK, 0 rows affected (0.08 sec)
 - DELAY_KEY_WRITE
 - DELAYED (R)
 - DELETE (R)
+- DELTA
 - DENSE_RANK (R-Window)
 - DEPENDENCY
 - DEPTH
@@ -225,6 +237,9 @@ Query OK, 0 rows affected (0.08 sec)
 - DISK
 - DISTINCT (R)
 - DISTINCTROW (R)
+- DISTRIBUTE
+- DISTRIBUTION
+- DISTRIBUTIONS
 - DIV (R)
 - DO
 - DOUBLE (R)
@@ -243,9 +258,12 @@ Query OK, 0 rows affected (0.08 sec)
 - ENABLED
 - ENCLOSED (R)
 - ENCRYPTION
+- ENCRYPTION_KEYFILE
+- ENCRYPTION_METHOD
 - END
 - ENFORCED
 - ENGINE
+- ENGINE_ATTRIBUTE
 - ENGINES
 - ENUM
 - ERROR
@@ -262,6 +280,7 @@ Query OK, 0 rows affected (0.08 sec)
 - EXISTS (R)
 - EXIT (R)
 - EXPANSION
+- EXPLORE
 - EXPIRE
 - EXPLAIN (R)
 - EXTENDED
@@ -270,6 +289,7 @@ Query OK, 0 rows affected (0.08 sec)
 
 - FAILED_LOGIN_ATTEMPTS
 - FALSE (R)
+- FAST
 - FAULTS
 - FETCH (R)
 - FIELDS
@@ -322,9 +342,12 @@ Query OK, 0 rows affected (0.08 sec)
 <a id="I" class="letter" href="#I">I</a>
 
 - IDENTIFIED
+- IETF_QUOTES
 - IF (R)
 - IGNORE (R)
+- IGNORE_STATS
 - ILIKE (R)
+- IMMEDIATE
 - IMPORT
 - IMPORTS
 - IN (R)
@@ -380,6 +403,7 @@ Query OK, 0 rows affected (0.08 sec)
 - LAST_BACKUP
 - LAST_VALUE (R-Window)
 - LASTVAL
+- LATERAL (R)
 - LEAD (R-Window)
 - LEADING (R)
 - LEAVE (R)
@@ -391,9 +415,10 @@ Query OK, 0 rows affected (0.08 sec)
 - LINEAR (R)
 - LINES (R)
 - LIST
+- LITE
 - LOAD (R)
+- LOAD_STATS
 - LOCAL
-- LOCAL_ONLY
 - LOCALTIME (R)
 - LOCALTIMESTAMP (R)
 - LOCATION
@@ -407,8 +432,10 @@ Query OK, 0 rows affected (0.08 sec)
 
 <a id="M" class="letter" href="#M">M</a>
 
+- MASKING
 - MASTER
 - MATCH (R)
+- MATERIALIZED
 - MAXVALUE (R)
 - MAX_CONNECTIONS_PER_HOUR
 - MAX_IDXNUM
@@ -434,6 +461,7 @@ Query OK, 0 rows affected (0.08 sec)
 - MOD (R)
 - MODE
 - MODIFY
+- MONITOR
 - MONTH
 
 <a id="N" class="letter" href="#N">N</a>
@@ -442,6 +470,7 @@ Query OK, 0 rows affected (0.08 sec)
 - NATIONAL
 - NATURAL (R)
 - NCHAR
+- NDVRATE
 - NEVER
 - NEXT
 - NEXTVAL
@@ -470,6 +499,7 @@ Query OK, 0 rows affected (0.08 sec)
 - OF (R)
 - OFF
 - OFFSET
+- OLD
 - OLTP_READ_ONLY
 - OLTP_READ_WRITE
 - OLTP_WRITE_ONLY
@@ -478,6 +508,7 @@ Query OK, 0 rows affected (0.08 sec)
 - ONLINE
 - ONLY
 - OPEN
+- OPERATE
 - OPTIMISTIC
 - OPTIMIZE (R)
 - OPTION (R)
@@ -488,12 +519,16 @@ Query OK, 0 rows affected (0.08 sec)
 - OUT (R)
 - OUTER (R)
 - OUTFILE (R)
+- OUTPUT
 - OVER (R-Window)
 
 <a id="P" class="letter" href="#P">P</a>
 
 - PACK_KEYS
 - PAGE
+- PAGE_CHECKSUM
+- PAGE_COMPRESSED
+- PAGE_COMPRESSION_LEVEL
 - PARSER
 - PARTIAL
 - PARTITION (R)
@@ -507,10 +542,11 @@ Query OK, 0 rows affected (0.08 sec)
 - PER_DB
 - PER_TABLE
 - PESSIMISTIC
-- PLACEMENT (S)
+- PLACE
 - PLUGINS
 - POINT
 - POLICY
+- POLICIES
 - PRECEDING
 - PRECISION (R)
 - PREPARE
@@ -539,13 +575,16 @@ Query OK, 0 rows affected (0.08 sec)
 - RANGE (R)
 - RANK (R-Window)
 - RATE_LIMIT
+- RAW
 - READ (R)
 - REAL (R)
 - REBUILD
+- RECOMMEND
 - RECOVER
 - RECURSIVE (R)
 - REDUNDANT
 - REFERENCES (R)
+- REFRESH
 - REGEXP (R)
 - REGION
 - REGIONS
@@ -567,10 +606,14 @@ Query OK, 0 rows affected (0.08 sec)
 - RESOURCE
 - RESPECT
 - RESTART
+- RETAIN
 - RESTORE
 - RESTORES
 - RESTRICT (R)
+- RESULT
 - RESUME
+- RETURN
+- RETURNING
 - REUSE
 - REVERSE
 - REVOKE (R)
@@ -586,6 +629,7 @@ Query OK, 0 rows affected (0.08 sec)
 - ROW_NUMBER (R-Window)
 - ROWS (R-Window)
 - RTREE
+- RULE
 - RUN
 
 <a id="S" class="letter" href="#S">S</a>
@@ -598,6 +642,7 @@ Query OK, 0 rows affected (0.08 sec)
 - SECOND_MICROSECOND (R)
 - SECONDARY
 - SECONDARY_ENGINE
+- SECONDARY_ENGINE_ATTRIBUTE
 - SECONDARY_LOAD
 - SECONDARY_UNLOAD
 - SECURITY
@@ -655,7 +700,8 @@ Query OK, 0 rows affected (0.08 sec)
 - STATS_BUCKETS
 - STATS_COL_CHOICE
 - STATS_COL_LIST
-- STATS_EXTENDED (R)
+- STATS_DELTA
+- STATS_EXTENDED
 - STATS_HEALTHY
 - STATS_HISTOGRAMS
 - STATS_LOCKED
@@ -667,6 +713,7 @@ Query OK, 0 rows affected (0.08 sec)
 - STATS_TOPN
 - STATUS
 - STORAGE
+- STORAGE_CLASS
 - STORED (R)
 - STRAIGHT_JOIN (R)
 - STRICT_FORMAT
@@ -686,8 +733,6 @@ Query OK, 0 rows affected (0.08 sec)
 - TABLESAMPLE (R)
 - TABLESPACE
 - TABLE_CHECKSUM
-- TELEMETRY
-- TELEMETRY_ID
 - TEMPORARY
 - TEMPTABLE
 - TERMINATED (R)
@@ -695,10 +740,11 @@ Query OK, 0 rows affected (0.08 sec)
 - THAN
 - THEN (R)
 - TIDB
-- TiDB_CURRENT_TSO (R)
+- TIDB_CURRENT_TSO (R)
 - TIFLASH
 - TIKV_IMPORTER
 - TIME
+- TIMEOUT
 - TIMESTAMP
 - TINYBLOB (R)
 - TINYINT (R)
@@ -712,6 +758,8 @@ Query OK, 0 rows affected (0.08 sec)
 - TRADITIONAL
 - TRAILING (R)
 - TRANSACTION
+- TRANSACTIONAL
+- TRANSITIONS
 - TRIGGER (R)
 - TRIGGERS
 - TRUE (R)
@@ -732,6 +780,7 @@ Query OK, 0 rows affected (0.08 sec)
 - UNIQUE (R)
 - UNKNOWN
 - UNLOCK (R)
+- UNSET
 - UNSIGNED (R)
 - UNTIL (R)
 - UPDATE (R)
@@ -742,6 +791,7 @@ Query OK, 0 rows affected (0.08 sec)
 - UTC_DATE (R)
 - UTC_TIME (R)
 - UTC_TIMESTAMP (R)
+- UUID
 
 <a id="V" class="letter" href="#V">V</a>
 
@@ -753,13 +803,16 @@ Query OK, 0 rows affected (0.08 sec)
 - VARCHARACTER (R)
 - VARIABLES
 - VARYING (R)
+- VECTOR
 - VIEW
+- VIEWS
 - VIRTUAL (R)
 - VISIBLE
 
 <a id="W" class="letter" href="#W">W</a>
 
 - WAIT
+- WAIT_TIFLASH_READY
 - WARNINGS
 - WEEK
 - WEIGHT_STRING
@@ -769,6 +822,7 @@ Query OK, 0 rows affected (0.08 sec)
 - WIDTH
 - WINDOW (R-Window)
 - WITH (R)
+- WITH_SYS_TABLE
 - WITHOUT
 - WORKLOAD
 - WRITE (R)

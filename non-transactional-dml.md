@@ -332,7 +332,9 @@ batch-dml 是一种在 DML 语句执行期间将一个事务拆成多个事务�
 当拼接查询语句时，如果 `WHERE` 子句中的条件涉及到了[划分列](#参数说明)所在表以外的其它表，就会出现该错误。例如，以下 SQL 语句中，划分列为 `t2.id`，划分列所在的表为 `t2`，但 `WHERE` 子句中的条件涉及到了 `t2` 和 `t3`。
 
 ```sql
-BATCH ON test.t2.id LIMIT 1 INSERT INTO t SELECT t2.id, t2.v, t3. FROM t2, t3 WHERE t2.id = t3.id
+BATCH ON test.t2.id LIMIT 1 
+INSERT INTO t 
+SELECT t2.id, t2.v, t3.id FROM t2, t3 WHERE t2.id = t3.id
 ```
 
 ```sql
@@ -342,22 +344,47 @@ BATCH ON test.t2.id LIMIT 1 INSERT INTO t SELECT t2.id, t2.v, t3. FROM t2, t3 WH
 当遇到此错误时，你可以通过 `DRY RUN QUERY` 打印出查询语句来确认。例如：
 
 ```sql
-BATCH ON test.t2.id LIMIT 1 DRY RUN QUERY INSERT INTO t SELECT t2.id, t2.v, t3. FROM t2, t3 WHERE t2.id = t3.id
+BATCH ON test.t2.id LIMIT 1 
+DRY RUN QUERY INSERT INTO t 
+SELECT t2.id, t2.v, t3.id FROM t2, t3 WHERE t2.id = t3.id
 ```
 
 要避免该错误，可以尝试将 `WHERE` 子句中涉及其它表的条件移动到 `JOIN` 的 `ON` 条件中。例如：
 
 ```sql
-BATCH ON test.t2.id LIMIT 1 INSERT INTO t SELECT t2.id, t2.v, t3. FROM t2 JOIN t3 ON t2.id=t3.id
+BATCH ON test.t2.id LIMIT 1 
+INSERT INTO t 
+SELECT t2.id, t2.v, t3.id FROM t2 JOIN t3 ON t2.id = t3.id
 ```
 
-```sql
+```
 +----------------+---------------+
 | number of jobs | job status    |
 +----------------+---------------+
 | 0              | all succeeded |
 +----------------+---------------+
 ```
+
+### 执行带表别名的非事务 DML 语句后，遇到 `Unknown column '<alias>.<column>' in 'where clause'` 错误
+
+非事务 DML 语句在执行时，TiDB 会在内部构造用于划分 batch 的查询语句，并生成拆分后的实际执行语句。你可以分别通过 [`DRY RUN QUERY`](/non-transactional-dml.md#查询非事务-dml-语句中划分-batch-的语句) 和 [`DRY RUN`](/non-transactional-dml.md#查询非事务-dml-语句中首末-batch-对应的语句) 查看这两类语句。
+
+在当前版本中，这些重写后的语句可能不会保留原始 DML 语句中的表别名 (alias)。因此，如果 `WHERE` 子句或其他表达式中使用了 `<alias>.<column>` 的形式引用列，就可能出现 `Unknown column` 报错。
+
+例如，下面的语句在某些情况下会报错：
+
+```sql
+BATCH ON t_old.id LIMIT 5000
+INSERT INTO t_new
+SELECT * FROM t_old AS t
+WHERE t.c1 IS NULL;
+```
+
+要避免该错误，建议采取以下措施：
+
+- 尽量不要在非事务 DML 语句中使用表别名。例如，将 `t.c1` 改写为 `c1` 或 `t_old.c1`。
+- 在指定[划分列](#参数说明)时，不要使用表别名。例如，将 `BATCH ON t.id` 改写为 `BATCH ON db.t_old.id` 或 `BATCH ON t_old.id`。
+- 在执行前使用 `DRY RUN QUERY` 或 `DRY RUN` 预览拆分后的语句，确保重写后的语句符合预期。
 
 ### 实际的 batch 大小和指定的 batch size 不一样
 
@@ -369,7 +396,7 @@ BATCH ON test.t2.id LIMIT 1 INSERT INTO t SELECT t2.id, t2.v, t3. FROM t2 JOIN t
 
 ### 执行时出现报错 `Failed to restore the delete statement, probably because of unsupported type of the shard column`
 
-划分列的类型暂时不支持 `ENUM`、`BIT`、`SET`、`JSON` 类型，请尝试重新指定一个划分列。推荐使用整数或字符串类型的列。如果划分列不是这些类型，请从 PingCAP 官方或 TiDB 社区[获取支持](/support.md)。
+划分列的类型暂时不支持 `ENUM`、`BIT`、`SET`、`JSON` 类型，请尝试重新指定一个划分列。推荐使用整数或字符串类型的列。如果划分列不是这些类型，请从 {{{ .company }}} 官方或 TiDB 社区[获取支持](/support.md)。
 
 ### 非事务 `DELETE` 出现和普通的 `DELETE` 不等价的“异常”行为
 

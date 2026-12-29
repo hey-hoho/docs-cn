@@ -47,12 +47,12 @@ tiup dumpling --host ${host} --port 3306 --user root --password ${password} --fi
 [tidb]
 
 # 目标 TiDB 集群信息。
-host = ${host}
-port = ${port}
+host = "${host}"
+port = "${port}"
 user = "${user_name}"
 password = "${password}"
-status-port = ${status-port}  # TiDB 的“状态端口”，通常为 10080
-pd-addr = "${ip}:${port}"     # 集群 PD 的地址，port 通常为 2379
+status-port = "${status-port}"  # TiDB 的“状态端口”，通常为 10080
+pd-addr = "${ip}:${port}"       # 集群 PD 的地址，port 通常为 2379
 
 [tikv-importer]
 # 采用默认的物理导入模式 ("local")。注意该模式在导入期间下游 TiDB 无法对外提供服务。
@@ -113,12 +113,12 @@ nohup tiup tidb-lightning -config tidb-lightning-schema.toml > nohup.out 2>&1 &
 [tidb]
 
 # 目标 TiDB 集群信息。
-host = ${host}
-port = ${port}
+host = "${host}"
+port = "${port}"
 user = "${user_name}"
 password = "${password}"
-status-port = ${status-port}  # TiDB 的“状态端口”，通常为 10080
-pd-addr = "${ip}:${port}"     # 集群 PD 的地址，port 通常为 2379
+status-port = "${status-port}"  # TiDB 的“状态端口”，通常为 10080
+pd-addr = "${ip}:${port}"       # 集群 PD 的地址，port 通常为 2379
 
 [tikv-importer]
 # 采用默认的物理导入模式 ("local")。注意该模式在导入期间下游 TiDB 无法对外提供服务。
@@ -134,7 +134,7 @@ sorted-kv-dir = "${path}"
 data-source-dir = "s3://my-bucket/sql-backup"
 
 [[mydumper.files]]
-# 解析 parquet 文件所需的表达式
+# 解析 Parquet 文件所需的表达式
 pattern = '(?i)^(?:[^/]*/)*([a-z0-9_]+)\.([a-z0-9_]+)/(?:[^/]*/)*(?:[a-z0-9\-_.]+\.(parquet))$'
 schema = '$1'
 table = '$2'
@@ -157,7 +157,6 @@ type = '$3'
 
     - 通过 `grep` 日志关键字 `progress` 查看进度，默认 5 分钟更新一次。
     - 通过监控面板查看进度，请参考 [TiDB Lightning 监控](/tidb-lightning/monitor-tidb-lightning.md)。
-    - 通过 Web 页面查看进度，请参考 [Web 界面](/tidb-lightning/tidb-lightning-web-interface.md)。
 
 3. 导入完毕后，TiDB Lightning 会自动退出。查看 `tidb-lightning.log` 日志末尾是否有 `the whole procedure completed` 信息，如果有，表示导入成功。如果没有，则表示导入遇到了问题，可根据日志中的 error 提示解决遇到的问题。
 
@@ -166,6 +165,12 @@ type = '$3'
 > 无论导入成功与否，最后一行都会显示 `tidb lightning exit`。它只是表示 TiDB Lightning 正常退出，不代表任务完成。
 
 如果导入过程中遇到问题，请参见 [TiDB Lightning 常见问题](/tidb-lightning/tidb-lightning-faq.md)。
+
+## 验证数据
+
+全量导入完成后，你可以使用 [sync-diff-inspector](/sync-diff-inspector/sync-diff-inspector-overview.md) 来验证 Amazon Aurora 和 TiDB 中的数据是否一致。如果你不使用 DM 复制增量数据，请从快照导出开始到验证完成期间保持 Amazon Aurora 不变。否则，在快照导出之后对 Amazon Aurora 执行的写入会被报告为差异。
+
+如果你还使用 DM 复制增量数据，请停止向 Amazon Aurora 写入，等待增量复制追平后，再执行验证。在长时间运行的增量迁移场景中，由于 Amazon Aurora 和 TiDB 中的数据持续变化，因此很难对所有表执行完整的数据验证。在这种情况下，你可以使用 [DM 增量数据校验](/dm/dm-continuous-data-validation.md) 来验证迁移期间发生变化的行。它不会验证全量导入中未发生变化的行。
 
 ## 持续增量同步数据到 TiDB（可选）
 
@@ -257,13 +262,13 @@ mysql-instances:
 在你启动数据迁移任务之前，建议使用 `check-task` 命令检查配置是否符合 DM 的配置要求，以降低后期报错的概率：
 
 ```shell
-tiup dmctl --master-addr ${advertise-addr} check-task task.yaml
+tiup dmctl --master-addr ${advertise-addr} check-task task1.yaml
 ```
 
 使用 `tiup dmctl` 执行以下命令启动数据迁移任务。
 
 ```shell
-tiup dmctl --master-addr ${advertise-addr} start-task task.yaml
+tiup dmctl --master-addr ${advertise-addr} start-task task1.yaml
 ```
 
 该命令中的参数描述如下：

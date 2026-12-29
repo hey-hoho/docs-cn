@@ -1,7 +1,7 @@
 ---
 title: 子查询
 summary: 介绍 TiDB 子查询功能。
-aliases: ['/zh/tidb/dev/use-subqueries']
+aliases: ['/zh/tidb/dev/use-subqueries','/zh/tidb/stable/dev-guide-use-subqueries/','/zh/tidb/dev/dev-guide-use-subqueries/','/zh/tidbcloud/dev-guide-use-subqueries/']
 ---
 
 # 子查询
@@ -88,7 +88,7 @@ WHERE (IFNULL(a1.death_year, YEAR(NOW())) - a1.birth_year) > 34;
 
 因此在处理过程中，TiDB 会尝试对[关联子查询去关联](/correlated-subquery-optimization.md)，以从执行计划层面上提高查询效率。
 
-例如，假设想要查找那些大于其它相同性别作家的平均年龄的的作家，SQL 语句可以这样写：
+例如，假设想要查找那些大于其它相同性别作家的平均年龄的作家，SQL 语句可以这样写：
 
 ```sql
 SELECT * FROM authors a1 WHERE (IFNULL(a1.death_year, YEAR(NOW())) - a1.birth_year) > (
@@ -128,4 +128,4 @@ WHERE
 
 - [子查询相关的优化](/subquery-optimization.md)
 - [关联子查询去关联](/correlated-subquery-optimization.md)
-- [TiDB 中的子查询优化技术](https://pingcap.com/zh/blog/tidb-optimization-for-subquery)
+- [TiDB 中的子查询优化技术](https://pingkai.cn/tidbcommunity/blog/b997a44c)

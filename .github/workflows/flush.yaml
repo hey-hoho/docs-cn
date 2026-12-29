@@ -5,28 +5,53 @@ on:
   schedule:
     - cron: "0 0 * * 0" # auto flush pdf on sunday
 
+permissions:
+  contents: read
+
 jobs:
+  authorize:
+    uses: ./.github/workflows/authorize-privileged-workflow.yml
+    permissions:
+      actions: read
+
   flush-pdf:
+    needs: authorize
+    # A partial rerun can reuse a successful gate from an earlier attempt.
+    if: needs.authorize.outputs.attempt == github.run_attempt
     name: Flush PDF
     runs-on: ubuntu-latest
     steps:
-      - name: install qiniu qshell
-        uses: foxundermoon/setup-qshell@v5
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Python environment
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
-          version: '2.6.2'
+          python-version: '3.12'
+          architecture: 'x64'
 
-      - name: Download PDF list
-        run: |
-          curl https://raw.githubusercontent.com/pingcap/docs-cn/master/resources/cdnfresh.txt --output cdnfresh.txt
-          cat cdnfresh.txt
+      - name: Install Tencent Cloud CLI
+        run: pip3 install tccli==3.1.194.1
 
-      - name: refresh url
+      - name: Print PDF list
+        run: cat resources/cdnfresh.txt
+
+      - name: Validate PDF purge URLs
         run: |
-          qshell account ${{ secrets.QINIU_ACCESS_KEY }} ${{ secrets.QINIU_SECRET_KEY }} tidb
-          result=$(qshell cdnrefresh -i cdnfresh.txt)
-          if echo $result | grep -w '200'; then
-            echo 'CDN refresh success'
-          else
-            echo "CDN refresh failed: $result"
+          jq -nRe '
+            [inputs | select(length > 0)]
+            | if length > 0 and all(.[]; test("\\Ahttps://docs-download\\.pingcap\\.com/pdf/[A-Za-z0-9][A-Za-z0-9._-]*\\.pdf\\z"))
+              then . else error("Invalid PDF purge URL list") end
+          ' < resources/cdnfresh.txt > cdnfresh.json
+
+      - name: Refresh URLs
+        env:
+          TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
+          TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
+        run: |
+          tccli cdn PurgeUrlsCache --Urls "$(cat cdnfresh.json)" | tee result.json
+          task_id="$(cat result.json | jq .TaskId)"
+          if [ -z "${task_id}" ]; then
+            echo "Unable to find TaskId, CDN refresh might fail"
             exit 1
           fi

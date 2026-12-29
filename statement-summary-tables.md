@@ -1,6 +1,7 @@
 ---
 title: Statement Summary Tables
 aliases: ['/docs-cn/dev/statement-summary-tables/','/docs-cn/dev/reference/performance/statement-summary/']
+summary: MySQL 的 `performance_schema` 提供了 `statement summary tables`，用于监控和统计 SQL 性能。TiDB 在 `information_schema` 中提供了类似功能的系统表，包括 `statements_summary`、`statements_summary_history`、`cluster_statements_summary` 和 `cluster_statements_summary_history`。这些表用于保存 SQL 监控指标聚合后的结果，帮助用户定位 SQL 问题。同时，还提供了参数配置来控制 statement summary 的功能，如清空周期、保存历史的数量等。
 ---
 
 # Statement Summary Tables
@@ -18,7 +19,7 @@ aliases: ['/docs-cn/dev/statement-summary-tables/','/docs-cn/dev/reference/perfo
 
 ## `statements_summary`
 
-`statements_summary` 是 `information_schema` 里的一张系统表，它把 SQL 按 SQL digest 和 plan digest 分组，统计每一组的 SQL 信息。
+`statements_summary` 是 `information_schema` 里的一张系统表，它把 SQL 按所属资源组、SQL digest 和 plan digest 分组，统计每一组的 SQL 信息。
 
 此处的 SQL digest 与 slow log 里的 SQL digest 一样，是把 SQL 规一化后算出的唯一标识符。SQL 的规一化会忽略常量、空白符、大小写的差别。即语法一致的 SQL 语句，其 digest 也相同。
 
@@ -78,7 +79,9 @@ select * from employee where id in (...) and salary between ? and ?;
 
 > **注意：**
 >
-> 在 TiDB 中，statement summary tables 中字段的时间单位是纳秒 (ns)，而 MySQL 中的时间单位是皮秒 (ps)。
+> - 在 TiDB 中，statement summary tables 中字段的时间单位是纳秒 (ns)，而 MySQL 中的时间单位是皮秒 (ps)。
+> - 从 v7.5.1 和 v7.6.0 版本开始，对于开启[资源管控](/tidb-resource-control-ru-groups.md)的集群，`statements_summary` 会分资源组进行聚合，即在不同资源组执行的相同语句会被收集为不同的记录。
+> - 从 v8.5.9 开始，你可以通过 [`tidb_stmt_summary_group_by_user`](/system-variables.md#tidb_stmt_summary_group_by_user) 控制是否按执行用户进一步聚合 statement summary。当该变量值为 `ON` 时，不同用户执行的相同 SQL digest 会被收集为不同的记录，每条记录的 `SAMPLE_USER` 字段表示该记录对应的执行用户。
 
 ## `statements_summary_history`
 
@@ -88,9 +91,15 @@ select * from employee where id in (...) and salary between ? and ?;
 
 ## `statements_summary_evicted`
 
-`statements_summary` 表的容量受 `tidb_stmt_summary_max_stmt_count` 配置控制，内部使用 LRU 算法，一旦接收到的 SQL 种类超过了 `tidb_stmt_summary_max_stmt_count`，表中最久未被命中的记录就会被驱逐出表。TiDB 引入了 `statements_summary_evicted` 表，该表记录了各个时段被驱逐 SQL 语句的具体数量。
+[`tidb_stmt_summary_max_stmt_count`](/system-variables.md#tidb_stmt_summary_max_stmt_count-从-v40-版本开始引入) 系统变量用于限制 `statements_summary` 和 `statements_summary_history` 这两张表在内存中可存储的 SQL digest 总数。当超出该限制时，TiDB 会从 `statements_summary` 和 `statements_summary_history` 这两张表中驱逐最久未使用的 SQL digest。
 
-只有当 SQL 语句被 `statement summary` 表驱逐的时候，`statements_summary_evicted` 表的内容才会更新。`statements_summary_evicted` 表记录发生驱逐的时间段和被驱逐 SQL 的数量。
+> **注意：**
+>
+> 当启用 [`tidb_stmt_summary_enable_persistent`](#持久化-statements-summary) 时，`statements_summary_history` 表中的数据会持久化到磁盘。此时，`tidb_stmt_summary_max_stmt_count` 仅限制 `statements_summary` 表在内存中可存储的 SQL digest 数量；当超出 `tidb_stmt_summary_max_stmt_count` 的限制时，TiDB 仅会从 `statements_summary` 表中驱逐最久未使用的 SQL digest。
+
+`statements_summary_evicted` 表记录了发生 SQL digest 驱逐的时间段，以及该时间段内被驱逐的 SQL digest 数量。通过该表，你可以评估当前 `tidb_stmt_summary_max_stmt_count` 的配置是否适合你的工作负载。如果该表中存在记录，说明在某个时间点上 SQL digest 的数量曾超出过 `tidb_stmt_summary_max_stmt_count` 的限制。
+
+在 [TiDB Dashboard 的 SQL 语句分析列表页面](/dashboard/dashboard-statement-list.md#others)中，被驱逐的语句信息会显示在 `Others` 行中。
 
 ## statement summary 的 cluster 表
 
@@ -105,13 +114,19 @@ select * from employee where id in (...) and salary between ? and ?;
 - `tidb_enable_stmt_summary`：是否打开 statement summary 功能。1 代表打开，0 代表关闭，默认打开。statement summary 关闭后，系统表里的数据会被清空，下次打开后重新统计。经测试，打开后对性能几乎没有影响。
 - `tidb_stmt_summary_refresh_interval`：`statements_summary` 的清空周期，单位是秒 (s)，默认值是 `1800`。
 - `tidb_stmt_summary_history_size`：`statements_summary_history` 保存每种 SQL 的历史的数量，也是 `statements_summary_evicted` 的表容量，默认值是 `24`。
-- `tidb_stmt_summary_max_stmt_count`：statement summary tables 保存的 SQL 种类数量，默认 3000 条。当 SQL 种类超过该值时，会移除最近没有使用的 SQL。这些 SQL 将会被 `DIGEST` 为 `NULL` 的行和  `statements_summary_evicted` 统计记录。`DIGEST` 为 `NULL` 的行数据在 [TiDB Dashboard SQL 语句分析列表页面](/dashboard/dashboard-statement-list.md#others) 中显示为 `Others`。
+- `tidb_stmt_summary_max_stmt_count`：限制 `statements_summary` 和 `statements_summary_history` 这两张表在内存中可存储的 SQL digest 总数。默认值为 3000 条。
+
+    当超出该限制时，TiDB 会从 `statements_summary` 和 `statements_summary_history` 这两张表中驱逐最久未使用的 SQL digest。这些被驱逐的 SQL digest 的数量将会被记录在 [`statements_summary_evicted`](#statements_summary_evicted) 表中。
+
+    > **注意：**
+    >
+    > - 当 SQL digest 被驱逐时，其相关的所有时间段的 summary 数据都会从 `statements_summary` 和 `statements_summary_history` 这两张表中移除。因此，即使一个时间段的 SQL digest 数量没有超过限制，`statements_summary_history` 表中的 SQL digest 数量也可能小于实际的 SQL digest 数量。如果遇到该情况，并且影响了性能，建议调大 `tidb_stmt_summary_max_stmt_count` 的值。
+    > - 当启用 [`tidb_stmt_summary_enable_persistent`](#持久化-statements-summary) 时，`statements_summary_history` 表中的数据会持久化到磁盘。此时，`tidb_stmt_summary_max_stmt_count` 仅限制 `statements_summary` 表在内存中可存储的 SQL digest 数量；当超出 `tidb_stmt_summary_max_stmt_count` 的限制时，TiDB 仅会从 `statements_summary` 表中驱逐最久未使用的 SQL digest。
+
 - `tidb_stmt_summary_max_sql_length`：字段 `DIGEST_TEXT` 和 `QUERY_SAMPLE_TEXT` 的最大显示长度，默认值是 4096。
 - `tidb_stmt_summary_internal_query`：是否统计 TiDB 的内部 SQL。1 代表统计，0 代表不统计，默认不统计。
-
-> **注意：**
->
-> 当一种 SQL 因为达到 `tidb_stmt_summary_max_stmt_count` 限制要被移除时，TiDB 会移除该 SQL 语句种类在所有时间段的数据。因此，即使一个时间段内的 SQL 种类数量没有达到上限，显示的 SQL 语句数量也会比实际的少。如遇到该情况，对性能也有一些影响，建议调大 `tidb_stmt_summary_max_stmt_count` 的值。
+- `tidb_stmt_summary_group_by_user`：是否按执行用户进一步聚合 statement summary。1 代表按用户聚合，0 代表不按用户聚合，默认不按用户聚合。开启后，不同用户执行的相同 SQL digest 会聚合为不同行，可能增加 statement summary 的记录数和内存占用。修改该变量值会清空当前内存中的 statement summary 数据。
+- `tidb_stmt_summary_persist_evicted`：是否在开启 [statement summary 持久化](#持久化-statements-summary)后，将被 LRU 驱逐的 statement summary 记录异步写入 statement summary 日志。1 代表写入，0 代表不写入，默认不写入。异步缓冲队列已满时，新的驱逐记录可能被丢弃。开启后，日志中会出现带有 `"evicted": true` 标记的 JSON 记录，日志量会随 LRU 驱逐频率增加。
 
 statement summary 配置示例如下：
 
@@ -205,6 +220,7 @@ tidb_stmt_summary_enable_persistent = true
 >
 > - 当开启持久化后，由于不再于内存中维护历史数据，因此[参数配置](#参数配置)一节所描述的 `tidb_stmt_summary_history_size` 将不再生效，而是由 [`tidb_stmt_summary_file_max_days`](/tidb-configuration-file.md#tidb_stmt_summary_file_max_days-从-v660-版本开始引入)、[`tidb_stmt_summary_file_max_size`](/tidb-configuration-file.md#tidb_stmt_summary_file_max_size-从-v660-版本开始引入) 和 [`tidb_stmt_summary_file_max_backups`](/tidb-configuration-file.md#tidb_stmt_summary_file_max_backups-从-v660-版本开始引入) 这三项配置来决定历史数据在磁盘上的保留数量和时间。
 > - `tidb_stmt_summary_refresh_interval` 取值越小，数据写入到磁盘就越实时，但写入磁盘的冗余数据也会随之增多。
+> - 从 v8.5.9 开始，你可以开启 [`tidb_stmt_summary_persist_evicted`](/system-variables.md#tidb_stmt_summary_persist_evicted)，将被 LRU 驱逐的记录异步写入 statement summary 日志。异步缓冲队列已满时，新的驱逐记录可能被丢弃。写入的 JSON 记录带有 `"evicted": true` 标记，供下游日志消费者识别，不会作为 `statements_summary_history` 或 `cluster_statements_summary_history` 查询结果返回。
 
 ## 排查示例
 
@@ -274,9 +290,11 @@ SQL 的基础信息：
 - `SAMPLE_USER`：执行这类 SQL 的用户名，多个用户名只取其中一个
 - `PLAN_DIGEST`：执行计划的 digest
 - `PLAN`：原执行计划，多条语句只取其中一条的执行计划
-- `BINARY_PLAN`：以二进制格式编码后的原执行计划，存在多条语句时，只取其中一条语句的执行计划。用 `select tidb_decode_binary_plan('xxx...')` SQL 语句可以解析出具体的执行计划。
+- `BINARY_PLAN`：以二进制格式编码后的原执行计划，存在多条语句时，只取其中一条语句的执行计划。用 [`SELECT tidb_decode_binary_plan('xxx...')`](/functions-and-operators/tidb-functions.md#tidb_decode_binary_plan) SQL 语句可以解析出具体的执行计划。
 - `PLAN_CACHE_HITS`：这类 SQL 语句命中 plan cache 的总次数
 - `PLAN_IN_CACHE`：这类 SQL 语句的上次执行是否命中了 plan cache
+- `PLAN_CACHE_UNQUALIFIED`：这类 SQL 语句没有命中 plan cache 的次数
+- `PLAN_CACHE_UNQUALIFIED_LAST_REASON`：这类 SQL 语句最后一次没有命中 plan cache 的原因
 
 执行时间相关的信息：
 
@@ -302,6 +320,7 @@ SQL 的基础信息：
 - `MAX_MEM`：使用的最大内存，单位 byte
 - `AVG_DISK`：使用的平均硬盘空间，单位 byte
 - `MAX_DISK`：使用的最大硬盘空间，单位 byte
+- `AVG_TIDB_CPU_TIME`：这类 SQL 平均占用 TiDB 服务器 CPU 的时间。该列仅在开启 [Top SQL 特性](/dashboard/top-sql.md)时显示实际值，否则始终显示为 `0`
 
 和 TiKV Coprocessor Task 相关的字段：
 
@@ -320,6 +339,7 @@ SQL 的基础信息：
 - `MAX_TOTAL_KEYS`：Coprocessor 扫过的 key 的最大数量
 - `AVG_PROCESSED_KEYS`：Coprocessor 处理的 key 的平均数量。相比 `avg_total_keys`，`avg_processed_keys` 不包含 MVCC 的旧版本。如果 `avg_total_keys` 和 `avg_processed_keys` 相差很大，说明旧版本比较多
 - `MAX_PROCESSED_KEYS`：Coprocessor 处理的 key 的最大数量
+- `AVG_TIKV_CPU_TIME`：这类 SQL 平均占用 TiKV 服务器 CPU 的时间
 
 和事务相关的字段：
 
@@ -347,6 +367,32 @@ SQL 的基础信息：
 - `BACKOFF_TYPES`：遇到需要重试的错误时的所有错误类型及每种类型重试的次数，格式为 `类型:次数`。如有多种错误则用 `,` 分隔，例如 `txnLock:2,pdRPC:1`
 - `AVG_AFFECTED_ROWS`：平均影响行数
 - `PREV_SAMPLE_TEXT`：当 SQL 是 `COMMIT` 时，该字段为 `COMMIT` 的前一条语句；否则该字段为空字符串。当 SQL 是 `COMMIT` 时，按 digest 和 `prev_sample_text` 一起分组，即不同 `prev_sample_text` 的 `COMMIT` 也会分到不同的行
+
+和资源管控相关的字段：
+
+- `AVG_REQUEST_UNIT_WRITE`：执行 SQL 语句平均消耗的写 RU
+- `MAX_REQUEST_UNIT_WRITE`：执行 SQL 语句最大消耗的写 RU
+- `AVG_REQUEST_UNIT_READ`：执行 SQL 语句平均消耗的读 RU
+- `MAX_REQUEST_UNIT_READ`：执行 SQL 语句最大消耗的读 RU
+- `AVG_QUEUED_RC_TIME`：执行 SQL 语句等待可用 RU 的平均耗时
+- `MAX_QUEUED_RC_TIME`：执行 SQL 语句等待可用 RU 的最大耗时
+- `RESOURCE_GROUP`：执行 SQL 语句绑定的资源组
+
+和网络流量相关的字段：
+
+- `SUM_UNPACKED_BYTES_SENT_TIKV_TOTAL`：SQL 语句向 TiKV 发送的总字节数
+- `SUM_UNPACKED_BYTES_RECEIVED_TIKV_TOTAL`：SQL 语句从 TiKV 接收的总字节数
+- `SUM_UNPACKED_BYTES_SENT_TIKV_CROSS_ZONE`：SQL 语句向跨可用区 TiKV 发送的字节数
+- `SUM_UNPACKED_BYTES_RECEIVED_TIKV_CROSS_ZONE`：SQL 语句从跨可用区 TiKV 接收的字节数
+- `SUM_UNPACKED_BYTES_SENT_TIFLASH_TOTAL`：SQL 语句向 TiFlash 发送的总字节数（包含 TiFlash 节点之间发送的字节数）
+- `SUM_UNPACKED_BYTES_RECEIVED_TIFLASH_TOTAL`：SQL 语句从 TiFlash 接收的总字节数（包含 TiFlash 节点之间接收的字节数）
+- `SUM_UNPACKED_BYTES_SENT_TIFLASH_CROSS_ZONE`：SQL 语句向跨可用区 TiFlash 发送的字节数（包含 TiFlash 节点之间跨可用区发送的字节数）
+- `SUM_UNPACKED_BYTES_RECEIVED_TIFLASH_CROSS_ZONE`：SQL 语句从跨可用区 TiFlash 接收的字节数（包含 TiFlash 节点之间跨可用区接收的字节数）
+
+和存储引擎相关的字段：
+
+- `STORAGE_KV`：从 v9.0.0 开始引入，表示该类 SQL 语句上一次执行是否从 TiKV 读取了数据。
+- `STORAGE_MPP`：从 v9.0.0 开始引入，表示该类 SQL 语句上一次执行是否从 TiFlash 读取了数据。
 
 ### `statements_summary_evicted` 字段介绍
 

@@ -51,7 +51,7 @@ aliases: ['/docs-cn/dev/grafana-tidb-dashboard/','/docs-cn/dev/reference/key-mon
 - Panic And Critical Error：TiDB 中出现的 Panic、Critical Error 数量。
 - Time Jump Back OPS：每个 TiDB 实例上每秒操作系统时间回跳的次数。
 - Get Token Duration：每个连接获取 Token 的耗时。
-- Skip Binlog Count：TiDB 写入 Binlog 失败的数量。
+- Skip Binlog Count：TiDB 写入 Binlog 失败的数量。从 v8.4.0 开始，TiDB Binlog 已移除，该指标不再有计数。
 - Client Data Traffic：TiDB 和客户端的数据流量。
 
 ### Transaction
@@ -125,16 +125,21 @@ aliases: ['/docs-cn/dev/grafana-tidb-dashboard/','/docs-cn/dev/reference/key-mon
     - **cross-zone-out**：尝试在远程可用区执行 Stale Read 的请求的响应的传出流量
     - **local-in**：尝试在本地可用区执行 Stale Read 的请求的响应的传入流量
     - **local-out**：尝试在本地可用区执行 Stale Read 的请求的响应的传出流量
+- Read Req Traffic
+    - **leader-local**：Leader Read 在本地可用区处理读请求产生的流量
+    - **leader-cross-zone**：Leader Read 在远程可用区处理读请求产生的流量
+    - **follower-local**：Follower Read 在本地可用区处理读请求产生的流量
+    - **follower-cross-zone**：Follower Read 在远程可用区处理读请求产生的流量
 
 ### PD Client
 
 - PD Client CMD OPS：PD Client 每秒执行命令的数量
 - PD Client CMD Duration：PD Client 执行命令耗时
 - PD Client CMD Fail OPS：PD Client 每秒执行命令失败的数量
-- PD TSO OPS：TiDB 每秒从 PD 获取 TSO 的数量
+- PD TSO OPS：TiDB 每秒向 PD 发送获取 TSO 的 gRPC 请求的数量 (cmd) 和实际的 TSO 请求数量 (request)；每个 gRPC 请求包含一批 TSO 请求
 - PD TSO Wait Duration：TiDB 等待从 PD 返回 TSO 的时间
-- PD TSO RPC Duration：TiDB 从向 PD 发送获取 TSO 的请求到接收到 TSO 的耗时
-- Start TSO Wait Duration：TiDB 从向 PD 发送获取 start tso 请求开始到开始等待 tso 返回的时间
+- PD TSO RPC Duration：TiDB 从向 PD 发送获取 TSO 的 gRPC 请求到接收到 TSO gRPC 请求响应的耗时
+- Async TSO Duration：TiDB 从准备获取 TSO 到实际开始等待 TSO 返回的时间
 
 ### Schema Load
 

@@ -1,6 +1,7 @@
 ---
 title: TiDB Lightning 快速上手
 aliases: ['/docs-cn/dev/get-started-with-tidb-lightning/','/docs-cn/dev/how-to/get-started/tidb-lightning/']
+summary: TiDB Lightning 可快速将 MySQL 数据导入到 TiDB 集群中。首先使用 Dumpling 导出数据，然后部署 TiDB 集群。安装与目标 TiDB 集群相同版本的 TiDB Lightning 并启动，最后检查数据导入情况。详细功能和使用请参考 TiDB Lightning 简介。
 ---
 
 # TiDB Lightning 快速上手
@@ -13,7 +14,7 @@ aliases: ['/docs-cn/dev/get-started-with-tidb-lightning/','/docs-cn/dev/how-to/g
 
 ## 第 1 步：准备全量备份数据
 
-你可以使用 [Dumpling](/dumpling-overview.md) 从 MySQL 导出数据。
+首先，使用 [Dumpling](/dumpling-overview.md) 从 MySQL 导出数据。
 
 1. 运行 `tiup --version` 检查是否已安装 TiUP。如果已经安装 TiUP，跳过这一步。如果没有安装 TiUP，运行以下命令：
 
@@ -50,10 +51,10 @@ aliases: ['/docs-cn/dev/get-started-with-tidb-lightning/','/docs-cn/dev/how-to/g
 
 ## 第 3 步：安装 TiDB Lightning
 
-运行如下命令，安装 TiDB Lightning 的最新版本：
+建议使用与目标 TiDB 集群相同版本的 TiDB Lightning。运行如下命令安装 TiDB Lightning，请将 `<version>` 替换为目标 TiDB 集群的版本号（例如 `v{{{ .tidb-version }}}`）：
 
 ```shell
-tiup install tidb-lightning
+tiup install tidb-lightning:<version>
 ```
 
 ## 第 4 步：启动 TiDB Lightning
@@ -91,18 +92,18 @@ tiup install tidb-lightning
     password = "rootroot"
     # 表架构信息在从 TiDB 的“状态端口”获取。
     status-port = 10080
-    # 集群 pd 的地址
-    pd-addr = "172.16.31.3:2379"
+    # 集群 pd 的地址。从 v7.6.0 开始支持设置多个地址。
+    pd-addr = "172.16.31.3:2379,56.78.90.12:3456"
     ```
 
-2. 运行 `tidb-lightning`。为避免直接在命令行使用 `nohup` 启动程序时因 `SIGHUP` 信号导致的程序退出，建议将 `nohup` 命令放入脚本中。示例如下：
+2. 运行 `tidb-lightning`。为避免直接在命令行使用 `nohup` 启动程序时因 `SIGHUP` 信号导致的程序退出，建议将 `nohup` 命令放入脚本中。在以下示例中，请将 `<version>` 替换为[第 3 步](#第-3-步安装-tidb-lightning)中安装的 TiDB Lightning 的版本号：
 
     ```shell
     #!/bin/bash
-    nohup tiup tidb-lightning -config tidb-lightning.toml > nohup.out &
+    nohup tiup tidb-lightning:<version> -config tidb-lightning.toml > nohup.out &
     ```
 
-### 第 5 步：检查数据
+## 第 5 步：检查数据
 
 导入完毕后，TiDB Lightning 会自动退出。若导入成功，日志的最后一行会显示 `tidb lightning exit`。
 
@@ -113,3 +114,9 @@ tiup install tidb-lightning
 本教程对 TiDB Lightning 进行了简单的介绍，并快速部署了一套简单的 TiDB Lightning 集群，将全量备份数据导入到 TiDB 集群中。
 
 关于 TiDB Lightning 的详细功能和使用，参见 [TiDB Lightning 简介](/tidb-lightning/tidb-lightning-overview.md)。
+
+## 相关资源
+
+<RelatedResources>
+  <ResourceCard title="管理 TiDB 实验 6: 使用 TiDB Lightning 将数据导入 TiDB" type="lab" link="https://labs.pingcap.com/labs/dba_303_lab_ff5" imgSrc="https://lab-static.pingcap.com/quick-demo/dba_303_ch07_en.png" duration="60 分钟" />
+</RelatedResources>

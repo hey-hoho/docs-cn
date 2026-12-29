@@ -1,11 +1,12 @@
 ---
 title: TiDB Dashboard 常见问题
 aliases: ['/docs-cn/dev/dashboard/dashboard-faq/']
+summary: TiDB Dashboard 常见问题汇总，包括访问、界面功能方面的常见问题与解决办法。若无法解决，请获取官方或社区支持。
 ---
 
 # TiDB Dashboard 常见问题
 
-本文汇总了使用 TiDB Dashboard 过程中的常见问题与解决办法。若无法找到对应问题，或者根据指引操作后问题仍然存在，请从 PingCAP 官方或 TiDB 社区[获取支持](/support.md)。
+本文汇总了使用 TiDB Dashboard 过程中的常见问题与解决办法。若无法找到对应问题，或者根据指引操作后问题仍然存在，请从 {{{ .company }}} 官方或 TiDB 社区[获取支持](/support.md)。
 
 ## 访问
 
@@ -56,7 +57,7 @@ QPS 及 Latency 监控依赖于集群中已正常部署 Prometheus 监控实例�
 
 ### 界面提示 `集群中未启动必要组件 NgMonitoring`
 
-NgMonitoring 是 TiDB v5.4.0 及以上集群中内置的高级监控组件，用于支撑 TiDB Dashboard 的 **持续性能分析** 和 **Top SQL** 等功能。使用较新版本 TiUP 部署或升级集群时，NgMonitoring 会自动部署；使用 TiDB Operator 部署集群时，需要依据[启用持续性能分析](https://docs.pingcap.com/zh/tidb-in-kubernetes/dev/access-dashboard#启用持续性能分析)手动部署 NgMonitoring。
+NgMonitoring 是 TiDB v5.4.0 及以上集群中内置的高级监控组件，用于支撑 TiDB Dashboard 的 **持续性能分析** 和 **Top SQL** 等功能。使用较新版本 TiUP 部署或升级集群时，NgMonitoring 会自动部署；使用 TiDB Operator 部署集群时，需要依据[启用持续性能分析](https://docs.pingcap.com/zh/tidb-in-kubernetes/v1.6/access-dashboard#启用持续性能分析)手动部署 NgMonitoring。
 
 如果界面提示 `集群中未启动必要组件 NgMonitoring`，可按以下方式排查部署问题。
 
@@ -115,14 +116,14 @@ NgMonitoring 是 TiDB v5.4.0 及以上集群中内置的高级监控组件，用
         tiup cluster reload ${cluster-name} --role prometheus
         ```
 
-如果执行完上述步骤后依然提示 NgMonitoring 未启动，请从 PingCAP 官方或 TiDB 社区[获取支持](/support.md)。
+如果执行完上述步骤后依然提示 NgMonitoring 未启动，请从 {{{ .company }}} 官方或 TiDB 社区[获取支持](/support.md)。
 
 </details>
 
 <details>
   <summary>使用 TiDB Operator 部署的集群</summary>
 
-请参见 TiDB Operator 文档中[启用持续性能分析](https://docs.pingcap.com/zh/tidb-in-kubernetes/dev/access-dashboard#启用持续性能分析)的步骤部署 NgMonitoring 组件。
+请参见 TiDB Operator 文档中[启用持续性能分析](https://docs.pingcap.com/zh/tidb-in-kubernetes/v1.6/access-dashboard#启用持续性能分析)的步骤部署 NgMonitoring 组件。
 
 </details>
 

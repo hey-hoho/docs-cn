@@ -1,6 +1,6 @@
 ---
 title: HTAP 深入探索指南
-summary: 本文介绍如何深入探索并使用 TiDB 的 HTAP 功能。 
+summary: 本文介绍如何深入探索并使用 TiDB 的 HTAP 功能。
 ---
 
 # HTAP 深入探索指南
@@ -10,10 +10,6 @@ summary: 本文介绍如何深入探索并使用 TiDB 的 HTAP 功能。
 > **注意：**
 >
 > 如果你对 TiDB HTAP 功能还不太了解，希望快速试用体验，请参阅[快速上手 HTAP](/quick-start-with-htap.md)。
-
-要快速了解 TiDB 在 HTAP 场景下的体系架构与 HTAP 的适用场景，建议先观看下面的培训视频（时长 15 分钟）。注意本视频只作为学习参考，如需了解详细的 HTAP 相关内容，请参阅下方的文档内容。
-
-<video src="https://download.pingcap.com/docs-cn%2FLesson04_htap.mp4" width="100%" height="100%" controls="controls" poster="https://download.pingcap.com/docs-cn/poster_lesson4.png"></video>
 
 ## HTAP 适用场景
 
@@ -33,7 +29,7 @@ TiDB HTAP 可以满足企业海量数据的增产需求、降低运维的风险�
 
     当将 TiDB 应用于数据中枢场景时，TiDB 作为数据中枢可以无缝连接数据业务层和数据仓库层，满足不同业务的需求。
 
-如果想了解更多关于 TiDB HTAP 场景信息，请参阅 [PingCAP 官网中关于 HTAP 的博客](https://pingcap.com/zh/blog/?tag=HTAP)。
+如果想了解更多关于 TiDB HTAP 场景信息，请参阅 [TiDB HTAP 用户案例合集](https://pingkai.cn/tidbcommunity/blog/tag/htap)。
 
 当遇到以下技术场景时，建议使用 TiDB HTAP 提升 TiDB 数据库整体表现：
 
@@ -61,21 +57,15 @@ TiDB HTAP 可以满足企业海量数据的增产需求、降低运维的风险�
 
 ## HTAP 环境准备
 
-在深入探索 TiDB HTAP 功能前，请依据你的数据场景部署 TiDB 以及对应的数据分析引擎。大数据场景 (100 T) 下，推荐使用 TiFlash MPP 作为 HTAP 的主要方案，TiSpark 作为补充方案。
+在深入探索 TiDB HTAP 功能前，请部署 TiDB 以及对应的数据分析引擎 TiFlash。大数据场景 (100 T) 下，推荐使用 TiFlash MPP 作为 HTAP 的方案。
 
-- TiFlash
+- 如果已经部署 TiDB 集群但尚未部署 TiFlash 节点，请参阅[扩容 TiFlash 节点](/scale-tidb-using-tiup.md#扩容-tiflash-节点)中的步骤在现有 TiDB 集群中添加 TiFlash 节点。
+- 如果尚未部署 TiDB 集群，请使用 [TiUP 部署 TiDB 集群](/production-deployment-using-tiup.md)，并在包含最小拓扑的基础上，同时[增加 TiFlash 拓扑架构](/tiflash-deployment-topology.md)。
+- 在决定如何选择 TiFlash 节点数量时，请考虑以下几种业务场景：
 
-    - 如果已经部署 TiDB 集群但尚未部署 TiFlash 节点，请参阅[扩容 TiFlash 节点](/scale-tidb-using-tiup.md#扩容-tiflash-节点)中的步骤在现有 TiDB 集群中添加 TiFlash 节点。
-    - 如果尚未部署 TiDB 集群，请使用 [TiUP 部署 TiDB 集群](/production-deployment-using-tiup.md)，并在包含最小拓扑的基础上，同时[增加 TiFlash 拓扑架构](/tiflash-deployment-topology.md)。
-    - 在决定如何选择 TiFlash 节点数量时，请考虑以下几种业务场景：
-
-        - 如果业务场景以 OLTP 为主，做轻量级的 Ad hoc OLAP 计算，通常部署 1 个或几个 TiFlash 节点就会产生明显的加速效果。
-        - 当 OLTP 数据吞吐量对节点 I/O 无明显压力时，每个 TiFlash 节点将会使用较多资源用于计算，这样 TiFlash 集群可实现近似线性的扩展能力。TiFlash 节点数量应根据期待的性能和响应时间调整。
-        - 当 OLTP 数据吞吐量较高时（例如写入或更新超过千万行/小时），由于网络和物理磁盘的写入能力有限，内部 TiKV 与 TiFlash 之间的 I/O 会成为主要瓶颈，也容易产生读写热点。此时 TiFlash 节点数与 OLAP 计算量有较复杂非线性关系，需要根据具体系统状态调整节点数量。
-
-- TiSpark
-
-    - 如果你的业务需要基于 Spark 进行分析，请部署 TiSpark。具体步骤，请参阅 [TiSpark 用户指南](/tispark-overview.md)。
+    - 如果业务场景以 OLTP 为主，做轻量级的 Ad hoc OLAP 计算，通常部署 1 个或几个 TiFlash 节点就会产生明显的加速效果。
+    - 当 OLTP 数据吞吐量对节点 I/O 无明显压力时，每个 TiFlash 节点将会使用较多资源用于计算，这样 TiFlash 集群可实现近似线性的扩展能力。TiFlash 节点数量应根据期待的性能和响应时间调整。
+    - 当 OLTP 数据吞吐量较高时（例如写入或更新超过千万行/小时），由于网络和物理磁盘的写入能力有限，内部 TiKV 与 TiFlash 之间的 I/O 会成为主要瓶颈，也容易产生读写热点。此时 TiFlash 节点数与 OLAP 计算量有较复杂非线性关系，需要根据具体系统状态调整节点数量。
 
 <!--    - 实时流处理
   - 如果你想将 TiDB 与 Flink 结合构建高效易用的实时数仓，请参与 Apache Flink x TiDB Meetup 系列讲座。-->
@@ -118,7 +108,7 @@ TiFlash 部署完成后并不会自动同步数据，你需要指定需要同步
 - [TiDB 集群故障诊断](/troubleshoot-tidb-cluster.md)
 - [TiFlash 常见问题](/tiflash/troubleshoot-tiflash.md)
 
-除此之外，你可以在 [Github Issues](https://github.com/pingcap/tiflash/issues) 新建一个 Issue 反馈问题，或者在 [AskTUG](https://asktug.com/) 提交你的问题。
+除此之外，你可以在 [Github Issues](https://github.com/pingcap/tiflash/issues) 新建一个 Issue 反馈问题，或者在 [AskTUG](https://pingkai.cn/tidbcommunity/forum/) 提交你的问题。
 
 ## 探索更多
 

@@ -1,6 +1,7 @@
 ---
 title: HAProxy 在 TiDB 中的最佳实践
-aliases: ['/docs-cn/dev/best-practices/haproxy-best-practices/','/docs-cn/dev/reference/best-practices/haproxy/']
+summary: HAProxy 是 TiDB 中实现负载均衡的最佳实践。它提供 TCP 协议下的负载均衡能力，通过连接 HAProxy 提供的浮动 IP 对数据进行操作，实现 TiDB Server 层的负载均衡。HAProxy 提供高可用性、负载均衡、健康检查、会话保持、SSL 支持和监控统计等核心功能。部署 HAProxy 需要满足一定的硬件和软件要求，配置和启动 HAProxy 后即可实现数据库负载均衡。
+aliases: ['/docs-cn/dev/best-practices/haproxy-best-practices/','/docs-cn/dev/reference/best-practices/haproxy/','/zh/tidb/stable/haproxy-best-practices/','/zh/tidb/dev/haproxy-best-practices/']
 ---
 
 # HAProxy 在 TiDB 中的最佳实践
@@ -34,12 +35,12 @@ HAProxy 由 Linux 内核的核心贡献者 Willy Tarreau 于 2000 年编写，�
 
 ### 硬件要求
 
-根据官方文档，对 HAProxy 的服务器硬件配置有以下建议，也可以根据负载均衡环境进行推算，在此基础上提高服务器配置。
+根据[HAProxy 官方文档](https://www.haproxy.com/documentation/haproxy-enterprise/getting-started/installation/linux/)，HAProxy 的服务器硬件的最低配置如下。在 Sysbench `oltp_read_write` 工作负载下，该配置的最高 QPS 约为 50K。你可以根据负载均衡环境进行推算，在此基础上提高服务器配置。
 
 |硬件资源|最低配置|
 |:---|:---|
 |CPU|2 核，3.5 GHz|
-|内存|16 GB|
+|内存|4 GB|
 |存储容量|50 GB（SATA 盘）|
 |网卡|万兆网卡|
 
@@ -68,8 +69,6 @@ HAProxy 由 Linux 内核的核心贡献者 Willy Tarreau 于 2000 年编写，�
 
 执行如下命令安装依赖包：
 
-{{< copyable "shell-regular" >}}
-
 ```bash
 yum -y install epel-release gcc systemd-devel
 ```
@@ -80,36 +79,28 @@ HAProxy 配置 Database 负载均衡场景操作简单，以下部署操作具�
 
 ### 安装 HAProxy
 
-1. 下载 HAProxy 2.6.2 的源码包：
-
-    {{< copyable "shell-regular" >}}
+1. 下载 HAProxy 2.6.21 的源码包：
 
     ```bash
-    wget https://www.haproxy.org/download/2.6/src/haproxy-2.6.2.tar.gz
+    wget https://www.haproxy.org/download/2.6/src/haproxy-2.6.21.tar.gz
     ```
 
 2. 解压源码包：
 
-    {{< copyable "shell-regular" >}}
-
     ```bash
-    tar zxf haproxy-2.6.2.tar.gz
+    tar zxf haproxy-2.6.21.tar.gz
     ```
 
 3. 从源码编译 HAProxy 应用：
 
-    {{< copyable "shell-regular" >}}
-
     ```bash
-    cd haproxy-2.6.2
+    cd haproxy-2.6.21
     make clean
     make -j 8 TARGET=linux-glibc USE_THREAD=1
     make PREFIX=${/app/haproxy} SBINDIR=${/app/haproxy/bin} install  # 将 `${/app/haproxy}` 和 `${/app/haproxy/bin}` 替换为自定义的实际路径。
     ```
 
 4. 重新配置 `profile` 文件：
-
-    {{< copyable "shell-regular" >}}
 
     ```bash
     echo 'export PATH=/app/haproxy/bin:$PATH' >> /etc/profile
@@ -118,8 +109,6 @@ HAProxy 配置 Database 负载均衡场景操作简单，以下部署操作具�
 
 5. 检查 HAProxy 是否安装成功：
 
-    {{< copyable "shell-regular" >}}
-
     ```bash
     which haproxy
     ```
@@ -127,8 +116,6 @@ HAProxy 配置 Database 负载均衡场景操作简单，以下部署操作具�
 #### HAProxy 命令介绍
 
 执行如下命令查看命令行参数及基本用法：
-
-{{< copyable "shell-regular" >}}
 
 ```bash
 haproxy --help
@@ -201,7 +188,7 @@ listen admin_stats                         # frontend 和 backend 的组合体�
    stats  admin if TRUE                    # 手工启用或禁用后端服务器（HAProxy 1.4.9 及之后版本开始支持）。
 
 listen tidb-cluster                        # 配置 database 负载均衡。
-   bind 0.0.0.0:3390                       # 浮动 IP 和 监听端口。
+   bind 0.0.0.0:3390                       # 浮动 IP 和监听端口。
    mode tcp                                # HAProxy 要使用第 4 层的传输层。
    balance leastconn                       # 连接数最少的服务器优先接收连接。`leastconn` 建议用于长会话服务，例如 LDAP、SQL、TSE 等，而不是短会话协议，如 HTTP。该算法是动态的，对于启动慢的服务器，服务器权重会在运行中作调整。
    server tidb-1 10.9.18.229:4000 check inter 2000 rise 2 fall 3       # 检测 4000 端口，检测频率为每 2000 毫秒一次。如果 2 次检测为成功，则认为服务器可用；如果 3 次检测为失败，则认为服务器不可用。
@@ -225,8 +212,6 @@ listen tidb-cluster                        # 配置 database 负载均衡。
 
 要启动 HAProxy，执行 `haproxy` 命令。默认读取 `/etc/haproxy/haproxy.cfg`（推荐）。
 
-{{< copyable "shell-regular" >}}
-
 ```bash
 haproxy -f /etc/haproxy/haproxy.cfg
 ```
@@ -237,15 +222,11 @@ haproxy -f /etc/haproxy/haproxy.cfg
 
 1. 执行如下命令：
 
-    {{< copyable "shell-regular" >}}
-
     ```bash
     ps -ef | grep haproxy
     ```
 
 2. 终止 HAProxy 相关的 PID 进程：
-
-    {{< copyable "shell-regular" >}}
 
     ```bash
     kill -9 ${haproxy.pid}

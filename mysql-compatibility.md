@@ -6,7 +6,7 @@ aliases: ['/docs-cn/dev/mysql-compatibility/','/docs-cn/dev/reference/mysql-comp
 
 # 与 MySQL 兼容性对比
 
-TiDB 高度兼容 MySQL 协议，以及 MySQL 5.7 和 MySQL 8.0 常用的功能及语法。MySQL 生态中的系统工具（PHPMyAdmin、Navicat、MySQL Workbench、DBeaver 和[其他工具](/develop/dev-guide-third-party-support.md#gui)）、客户端等均适用于 TiDB。
+TiDB 高度兼容 MySQL 协议，以及 MySQL 8.x 常用的功能及语法。MySQL 生态中的系统工具（PHPMyAdmin、Navicat、MySQL Workbench、DBeaver 和[其他工具](/develop/dev-guide-third-party-support.md#gui)）、客户端等均适用于 TiDB。
 
 但 TiDB 尚未支持一些 MySQL 功能，可能的原因如下：
 
@@ -21,7 +21,7 @@ TiDB 高度兼容 MySQL 协议，以及 MySQL 5.7 和 MySQL 8.0 常用的功能�
 
 > **注意：**
 >
-> 本页内容仅涉及 MySQL 与 TiDB 的总体差异。关于[安全特性](/security-compatibility-with-mysql.md)、[悲观事务模式](/pessimistic-transaction.md#和-mysql-innodb-的差异)相关的兼容信息，请查看各自具体页面。
+> 本页内容仅涉及 MySQL 与 TiDB 的总体差异。关于安全特性相关的兼容信息，请查看[TiDB 与 MySQL 安全特性差异](/security-compatibility-with-mysql.md)。
 
 ## 不支持的功能特性
 
@@ -31,8 +31,7 @@ TiDB 高度兼容 MySQL 协议，以及 MySQL 5.7 和 MySQL 8.0 常用的功能�
 * 自定义函数
 * 全文语法与索引 [#1793](https://github.com/pingcap/tidb/issues/1793)
 * 空间类型的函数（即 `GIS`/`GEOMETRY`）、数据类型和索引 [#6347](https://github.com/pingcap/tidb/issues/6347)
-* 非 `ascii`、`latin1`、`binary`、`utf8`、`utf8mb4`、`gbk` 的字符集
-* SYS schema
+* 非 `ascii`、`latin1`、`binary`、`utf8`、`utf8mb4`、`gbk`、`gb18030` 的字符集
 * MySQL 追踪优化器
 * XML 函数
 * X-Protocol [#1109](https://github.com/pingcap/tidb/issues/1109)
@@ -48,13 +47,14 @@ TiDB 高度兼容 MySQL 协议，以及 MySQL 5.7 和 MySQL 8.0 常用的功能�
 * "Session Tracker: 将 GTID 上下文信息添加到 OK 包中"
 * 降序索引 [#2519](https://github.com/pingcap/tidb/issues/2519)
 * `SKIP LOCKED` 语法 [#18207](https://github.com/pingcap/tidb/issues/18207)
-* 横向派生表 [#40328](https://github.com/pingcap/tidb/issues/40328)
+* 横向派生表（TiDB 支持解析 [`LATERAL` 派生表语法](/lateral-derived-tables.md)，但尚不支持执行使用该语法的查询）[#40328](https://github.com/pingcap/tidb/issues/40328)
+* JOIN 的 ON 子句的子查询 [#11414](https://github.com/pingcap/tidb/issues/11414)
 
 ## 与 MySQL 有差异的特性详细说明
 
 ### 自增 ID
 
-- TiDB 的自增列既能保证唯一，也能保证在单个 TiDB server 中自增，使用 [`AUTO_INCREMENT` MySQL 兼容模式](/auto-increment.md#mysql-兼容模式)能保证多个 TiDB server 中自增 ID，但不保证自动分配的值的连续性。建议避免将缺省值和自定义值混用，以免出现 `Duplicated Error` 的错误。
+- TiDB 的自增列既能保证唯一，也能保证在单个 TiDB server 中自增，使用 [`AUTO_INCREMENT` 兼容 MySQL 的自增列模式](/auto-increment.md#兼容-mysql-的自增列模式)能保证多个 TiDB server 中自增 ID，但不保证自动分配的值的连续性。建议避免将缺省值和自定义值混用，以免出现 `Duplicated Error` 的错误。
 
 - TiDB 可通过 `tidb_allow_remove_auto_inc` 系统变量开启或者关闭允许移除列的 `AUTO_INCREMENT` 属性。删除列属性的语法是：`ALTER TABLE MODIFY` 或 `ALTER TABLE CHANGE`。
 
@@ -92,7 +92,7 @@ mysql> SELECT _tidb_rowid, id FROM t;
 3 rows in set (0.01 sec)
 ```
 
-可以看到，由于共用分配器，id 每次自增步长是 2。在 [MySQL 兼容模式](/auto-increment.md#mysql-兼容模式)中改掉了该行为，没有共用分配器，因此不会跳号。
+可以看到，由于共用分配器，id 每次自增步长是 2。在[兼容 MySQL 的自增列模式](/auto-increment.md#兼容-mysql-的自增列模式)中改掉了该行为，没有共用分配器，因此不会跳号。
 
 > **注意：**
 >
@@ -100,7 +100,7 @@ mysql> SELECT _tidb_rowid, id FROM t;
 
 ### Performance schema
 
-TiDB 主要使用 Prometheus 和 Grafana 来存储及查询相关的性能监控指标。因此，TiDB 的 Performance schema 表返回空结果。
+TiDB 主要使用 Prometheus 和 Grafana 来存储及查询相关的性能监控指标。因此，TiDB 的大多数 [performance schema 表](/performance-schema/performance-schema.md)返回空结果。
 
 ### 查询计划
 
@@ -112,7 +112,7 @@ MySQL 系统变量 `optimizer_switch` 在 TiDB 中是只读的，对查询计划
 
 ### 内建函数
 
-支持常用的 MySQL 内建函数，有部分函数并未支持。可通过执行 `SHOW BUILTINS` 语句查看可用的内建函数。参考 [SQL 语法文档](https://pingcap.github.io/sqlgram/#functioncallkeyword)。
+支持常用的 MySQL 内建函数，有部分函数并未支持。可通过执行 [`SHOW BUILTINS`](/sql-statements/sql-statement-show-builtins.md) 语句查看可用的内建函数。
 
 ### DDL 的限制
 
@@ -124,15 +124,19 @@ TiDB 中，所有支持的 DDL 变更操作都是在线执行的。与 MySQL 相
 * TiDB 中，`ALGORITHM={INSTANT,INPLACE,COPY}` 语法只作为一种指定，并不更改 `ALTER` 算法，详情参阅 [`ALTER TABLE`](/sql-statements/sql-statement-alter-table.md)。
 * 不支持添加或删除 `CLUSTERED` 类型的主键。要了解关于 `CLUSTERED` 主键的详细信息，请参考[聚簇索引](/clustered-indexes.md)。
 * 不支持指定不同类型的索引 (`HASH|BTREE|RTREE|FULLTEXT`)。若指定了不同类型的索引，TiDB 会解析并忽略这些索引。
-* 分区表支持 `HASH`、`RANGE`、`LIST` 和 `KEY` 分区类型。`KEY` 分区类型暂不支持分区字段列表为空的语句。对于不支持的分区类型，TiDB 会报 `Warning: Unsupported partition type %s, treat as normal table` 错误，其中 `%s` 为不支持的具体分区类型。
-* Range、Range COLUMNS、List、List COLUMNS 分区表支持 `ADD`、`DROP`、`TRUNCATE`、`REORGANIZE` 操作，其他分区操作会被忽略。
-* Hash 和 Key 分区表支持 `ADD`、`COALESCE`、`TRUNCATE` 操作，其他分区操作会被忽略。
-* TiDB 不支持以下分区表语法：
+* 分区表支持 `HASH`、`RANGE`、`LIST` 和 `KEY` 分区类型。对于不支持的分区类型，TiDB 会报 `Warning: Unsupported partition type %s, treat as normal table` 错误，其中 `%s` 为不支持的具体分区类型。
+* TiDB 不支持以下分区操作，执行时会报错：
 
-    + `SUBPARTITION`
-    + `{CHECK|OPTIMIZE|REPAIR|IMPORT|DISCARD|REBUILD} PARTITION`
+    - 对 `HASH` 或 `KEY` 分区表执行 `REORGANIZE PARTITION`
+    - 对 `KEY` 分区表或包含[全局索引](/global-indexes.md#使用限制)的分区表执行 `EXCHANGE PARTITION`
+    - `{CHECK|OPTIMIZE|REPAIR|REBUILD} PARTITION`
+    - `{DISCARD|IMPORT} PARTITION ... TABLESPACE`
+    - 在同一条 `ALTER TABLE` 语句中将 `PARTITION BY` 或 `REMOVE PARTITIONING` 与其他变更一起执行
 
   更多详情，请参考[分区表文档](/partitioned-table.md)。
+
+* TiDB 会忽略 `SUBPARTITION` 定义并返回警告。
+* TiDB 会忽略 `LINEAR HASH` 和 `LINEAR KEY` 分区语法中的 `LINEAR` 关键字并返回警告。此外，TiDB 的 `KEY` 分区使用的哈希算法与 MySQL 不同。因此，同一行数据在 TiDB 和 MySQL 中可能落入不同的分区，从而影响分区选择、`TRUNCATE PARTITION` 和 `EXCHANGE PARTITION` 的结果。更多信息，请参见 [Key 分区](/partitioned-table.md#key-分区)和 [TiDB 对 Linear Hash 分区的处理](/partitioned-table.md#tidb-对-linear-hash-分区的处理)。
 
 ### `ANALYZE TABLE`
 
@@ -167,6 +171,8 @@ TiDB 中的视图不可更新，不支持 `UPDATE`、`INSERT`、`DELETE` 等写�
 
 * 关于 GBK 字符集与 MySQL 的兼容情况，详见 [GBK 兼容情况](/character-set-gbk.md#与-mysql-的兼容性)。
 
+* 关于 GB18030 字符集与 MySQL 的兼容情况，详见 [GB18030 与 MySQL 的兼容性](/character-set-gb18030.md#与-mysql-的兼容性)。
+
 * TiDB 继承表中使用的字符集作为国家字符集。
 
 ### 存储引擎
@@ -183,22 +189,22 @@ TiDB 支持大部分 [SQL 模式](/sql-mode.md)。不支持的 SQL 模式如下�
 
 ### 默认设置
 
-TiDB 的默认设置与 MySQL 5.7 和 MySQL 8.0 有以下区别：
+TiDB 的默认设置与 MySQL 5.7 和 MySQL 8.x 有以下区别：
 
 - 字符集：
     + TiDB 默认：`utf8mb4`。
     + MySQL 5.7 默认：`latin1`。
-    + MySQL 8.0 默认：`utf8mb4`。
+    + MySQL 8.x 默认：`utf8mb4`。
 
 - 排序规则：
     + TiDB 中 `utf8mb4` 字符集默认：`utf8mb4_bin`。
     + MySQL 5.7 中 `utf8mb4` 字符集默认：`utf8mb4_general_ci`。
-    + MySQL 8.0 中 `utf8mb4` 字符集默认：`utf8mb4_0900_ai_ci`。
+    + MySQL 8.x 中 `utf8mb4` 字符集默认：`utf8mb4_0900_ai_ci`。
 
 - SQL mode：
     + TiDB 默认：`ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION`。
     + MySQL 5.7 默认与 TiDB 相同。
-    + MySQL 8.0 默认 `ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION`。
+    + MySQL 8.x 默认 `ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION`。
 
 - `lower_case_table_names`：
     + TiDB 默认：`2`，且仅支持设置该值为 `2`。
@@ -210,7 +216,7 @@ TiDB 的默认设置与 MySQL 5.7 和 MySQL 8.0 有以下区别：
 - `explicit_defaults_for_timestamp`：
     + TiDB 默认：`ON`，且仅支持设置该值为 `ON`。
     + MySQL 5.7 默认：`OFF`。
-    + MySQL 8.0 默认：`ON`。
+    + MySQL 8.x 默认：`ON`。
 
 ### 日期时间处理的区别
 
@@ -223,6 +229,10 @@ TiDB 与 MySQL 在日期时间处理上有如下差异：
 ### 类型系统
 
 MySQL 支持 `SQL_TSI_*`（包括 `SQL_TSI_MONTH`、`SQL_TSI_WEEK`、`SQL_TSI_DAY`、`SQL_TSI_HOUR`、`SQL_TSI_MINUTE` 和 `SQL_TSI_SECOND`，但不包括 `SQL_TSI_YEAR`），但 TiDB 不支持。
+
+### 正则函数
+
+关于 TiDB 中正则函数 `REGEXP_INSTR()`、`REGEXP_LIKE()`、`REGEXP_REPLACE()`、`REGEXP_SUBSTR()` 与 MySQL 的兼容情况，请参考[正则函数与 MySQL 的兼容性](/functions-and-operators/string-functions.md#正则函数与-mysql-的兼容性)。
 
 ### MySQL 弃用功能导致的不兼容问题
 
@@ -238,3 +248,7 @@ TiDB 资源组创建与修改语句的语法与 MySQL 官方不同，详情参�
 - [`CREATE RESOURCE GROUP`](/sql-statements/sql-statement-create-resource-group.md)
 - [`DROP RESOURCE GROUP`](/sql-statements/sql-statement-drop-resource-group.md)
 - [`ALTER RESOURCE GROUP`](/sql-statements/sql-statement-alter-resource-group.md)
+
+## 悲观事务（锁）方面与 MySQL InnoDB 的差异
+
+关于 TiDB 与 MySQL InnoDB 处理悲观事务（锁）的差异，请参阅[和 MySQL InnoDB 的差异](/pessimistic-transaction.md#和-mysql-innodb-的差异)。

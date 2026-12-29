@@ -1,7 +1,7 @@
 ---
 title: 公共表表达式 (CTE)
 summary: 介绍 TiDB 公共表表达式能力，用以简化 SQL。
-aliases: ['/zh/tidb/dev/use-common-table-expression']
+aliases: ['/zh/tidb/dev/use-common-table-expression','/zh/tidb/stable/dev-guide-use-common-table-expression/','/zh/tidb/dev/dev-guide-use-common-table-expression/','/zh/tidbcloud/dev-guide-use-common-table-expression/']
 ---
 
 # 公共表表达式 (CTE)
@@ -16,7 +16,7 @@ TiDB 从 5.1 版本开始支持 ANSI SQL 99 标准的 CTE 及其递归的写法�
 
 ## 基本使用
 
-公共表表达式 (CTE) 是一个临时的中间结果集，能够在 SQL 语句中引用多次，提高 SQL 语句的可读性与执行效率。在 TiDB 中可以通过 `WITH` 语句使用公共表表达式。
+公共表表达式 (CTE) 是一个临时的中间结果集，能够在 SQL 语句中引用多次，提高 SQL 语句的可读性与执行效率。在 TiDB 中可以通过 [`WITH`](/sql-statements/sql-statement-with.md) 语句使用公共表表达式。
 
 公共表表达式可以分为非递归和递归两种类型。
 

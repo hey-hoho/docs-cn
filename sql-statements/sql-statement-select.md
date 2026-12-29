@@ -10,84 +10,77 @@ aliases: ['/docs-cn/dev/sql-statements/sql-statement-select/','/docs-cn/dev/refe
 
 ## 语法图
 
-**SelectStmt:**
-
-![SelectStmt](/media/sqlgram/SelectStmt.png)
-
-**FromDual:**
-
-![FromDual](/media/sqlgram/FromDual.png)
-
-**WhereClauseOptional:**
-
-![WhereClauseOptional](/media/sqlgram/WhereClauseOptional.png)
-
-**SelectStmtOpts:**
-
-![SelectStmtOpts](/media/sqlgram/SelectStmtOpts.png)
-
-**SelectStmtFieldList:**
-
-![SelectStmtFieldList](/media/sqlgram/SelectStmtFieldList.png)
-
-**TableRefsClause:**
-
 ```ebnf+diagram
+SelectStmt ::=
+    ( SelectStmtBasic | SelectStmtFromDualTable | SelectStmtFromTable )
+    OrderBy? SelectStmtLimit? SelectLockOpt? SelectStmtIntoOption
+
+SelectStmtBasic ::=
+    "SELECT" SelectStmtOpts Field ("," Field)* ( "HAVING" Expression)?
+
+SelectStmtFromDualTable ::=
+    "SELECT" SelectStmtOpts Field ("," Field)* "FROM" "DUAL" WhereClause?
+
+SelectStmtFromTable ::=
+    "SELECT" SelectStmtOpts Field ("," Field)* "FROM" TableRefsClause
+    WhereClause? GroupByClause? ( "HAVING" Expression)? WindowClause?
+
+SelectStmtOpts ::=
+    TableOptimizerHints DefaultFalseDistictOpt PriorityOpt SelectStmtSQLSmallResult
+    SelectStmtSQLBigResult SelectStmtSQLBufferResult SelectStmtSQLCache SelectStmtCalcFoundRows
+    SelectStmtStraightJoin
+
 TableRefsClause ::=
-    TableRef AsOfClause? ( ',' TableRef AsOfClause? )*
+    TableRef ( ',' TableRef )*
+
+TableRef ::=
+    TableFactor
+|   JoinTable
+
+TableFactor ::=
+    TableName ( "PARTITION" "(" Identifier ("," Identifier)* ")" )? ("AS" TableAlias)? AsOfClause? TableSample?
+
+JoinTable ::=
+    TableRef
+    (
+        ("INNER" | "CROSS")? "JOIN" TableRef JoinClause?
+        | "STRAIGHT_JOIN" TableRef "ON" Expression
+        | ("LEFT" | "RIGHT") "OUTER"? "JOIN" TableRef JoinClause
+        | "NATURAL" ("LEFT" | "RIGHT") "OUTER"? "JOIN" TableFactor
+    )
+
+JoinClause ::=
+    ("ON" Expression
+    | "USING" "(" ColumnNameList ")" )
 
 AsOfClause ::=
     'AS' 'OF' 'TIMESTAMP' Expression
-```
 
-**SelectStmtGroup:**
+SelectStmtLimit ::=
+    ("LIMIT" LimitOption ( ("," | "OFFSET") LimitOption )?
+| "FETCH" ("FIRST" | "NEXT") LimitOption? ("ROW" | "ROWS") "ONLY" )
 
-![SelectStmtGroup](/media/sqlgram/SelectStmtGroup.png)
-
-**HavingClause:**
-
-![HavingClause](/media/sqlgram/HavingClause.png)
-
-**OrderByOptional:**
-
-![OrderByOptional](/media/sqlgram/OrderByOptional.png)
-
-**SelectStmtLimit:**
-
-![SelectStmtLimit](/media/sqlgram/SelectStmtLimit.png)
-
-**FirstOrNext:**
-
-![FirstOrNext](/media/sqlgram/FirstOrNext.png)
-
-**FetchFirstOpt:**
-
-![FetchFirstOpt](/media/sqlgram/FetchFirstOpt.png)
-
-**RowOrRows:**
-
-![RowOrRows](/media/sqlgram/RowOrRows.png)
-
-**SelectLockOpt:**
-
-```ebnf+diagram
-SelectLockOpt ::=
-    ( ( 'FOR' 'UPDATE' ( 'OF' TableList )? 'NOWAIT'? )
-|   ( 'LOCK' 'IN' 'SHARE' 'MODE' ) )?
+SelectLockOpt ::= 
+    ( 'FOR' 'UPDATE' ( 'OF' TableList )? 'NOWAIT'?
+|   'LOCK' 'IN' 'SHARE' 'MODE' )
 
 TableList ::=
     TableName ( ',' TableName )*
-```
 
-**WindowClauseOptional**
+WhereClause ::=
+    "WHERE" Expression
 
-![WindowClauseOptional](/media/sqlgram/WindowClauseOptional.png)
+GroupByClause ::=
+    "GROUP" "BY" Expression
 
-**TableSampleOpt**
+OrderBy ::=
+    "ORDER" "BY" Expression
 
-```ebnf+diagram
-TableSampleOpt ::=
-    'TABLESAMPLE' 'REGIONS()'
+WindowClause ::=
+    "WINDOW" WindowDefinition ("," WindowDefinition)*
+
+TableSample ::=
+    'TABLESAMPLE' 'REGIONS' '(' ')'
 ```
 
 ## 语法元素说明
@@ -111,6 +104,11 @@ TableSampleOpt ::=
 |`FOR UPDATE` | 对查询结果集所有行上锁（对于在查询条件内，但是不在结果集的行，将不会加锁，如事务启动后由其他事务写入的行），以监测其他事务对这些的并发修改。当 TiDB 使用[乐观事务模型](/optimistic-transaction.md)时，语句执行期间不会检测锁，因此，不会像 PostgreSQL 之类的数据库一样，在当前事务结束前阻止其他事务执行 `UPDATE`、`DELETE` 和 `SELECT FOR UPDATE`。在事务的提交阶段 `SELECT FOR UPDATE` 读到的行，也会进行两阶段提交，因此，它们也可以参与事务冲突检测。如发生写入冲突，那么包含 `SELECT FOR UPDATE` 语句的事务会提交失败。如果没有冲突，事务将成功提交，当提交结束时，这些被加锁的行，会产生一个新版本，可以让其他尚未提交的事务，在将来提交时发现写入冲突。当 TiDB 使用[悲观事务模型](/pessimistic-transaction.md)时，其行为与其他数据库基本相同，不一致之处参考[和 MySQL InnoDB 的差异](/pessimistic-transaction.md#和-mysql-innodb-的差异)。TiDB 支持 `FOR UPDATE NOWAIT` 语法，详情可见 [TiDB 中悲观事务模式的行为](/pessimistic-transaction.md#悲观事务模式的行为)。|
 |`LOCK IN SHARE MODE` | TiDB 出于兼容性解析这个语法，但是不做任何处理|
 |`TABLESAMPLE`| 从表中获取一些行的样本数据。|
+
+> **注意：**
+>
+> - TiDB 从 v8.5.6 版本开始支持在 `FOR UPDATE OF` 子句中使用表别名。为保持向后兼容性，在定义了别名的情况下，你仍然可以引用基础表名，但这会触发一条推荐使用显式别名的警告。当查询涉及不同数据库中具有相同名称的多张表时（例如 `FROM db1.t, db2.t FOR UPDATE OF t`），TiDB 现在会根据 `FROM` 子句中的顺序从左到右匹配目标表，而不是基于当前数据库的上下文。为避免歧义，建议在 `FOR UPDATE OF` 子句中指定数据库名称或使用表别名。
+> - TiDB 从 v6.6.0 版本开始支持[使用资源管控 (Resource Control) 实现资源组限制和流控](/tidb-resource-control-ru-groups.md)功能。该功能可以将不同优先级的语句放在不同的资源组中执行，并为这些资源组分配不同的配额和优先级，可以达到更好的资源管控效果。在开启资源管控功能后，语句的调度主要受资源组的控制，`HIGH_PRIORITY` 将不再生效。建议在支持资源管控的版本优先使用资源管控功能。
 
 ## 示例
 
@@ -248,11 +246,46 @@ Query OK, 3 rows affected (0.00 sec)
 '3','c','3.30'<<<
 ```
 
+## 限制单条查询读取的 Key 数量
+
+如果要限制单条 `SELECT` 语句扫描的 Key 数量，可以设置系统变量 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read-从-v859-和-v900-版本开始引入)。`LIMIT` 只限制查询返回的行数。例如，`SELECT COUNT(*) FROM t` 只返回一行结果，但可能需要扫描全表。
+
+扫描的 Key 数量与扫描的表记录数不一定相同。例如，执行 `IndexLookUp` 时，扫描索引和回表读取的 Key 都计入上限。
+
+该上限仅适用于通过 Coprocessor 请求读取的 Key。你可以使用 `EXPLAIN` 查看查询使用了哪些算子。如果执行计划中包含点查算子 [`Point_Get` 或 `Batch_Point_Get`](/explain-indexes.md#point_get-和-batch_point_get)，这些算子读取的 Key 不计入上限，也不会增加会话状态变量 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined-从-v859-和-v900-版本开始引入) 的值。
+
+执行 `SET SESSION tidb_max_keys_read = 100000;` 可以将当前会话中每条 `SELECT` 语句的上限设为 100000 个 Key。你也可以使用 `SET_VAR` Hint 为单条语句指定不同的上限。
+
+以下示例创建一个包含 3 行数据的表，并使用 `SET_VAR` Hint 将本次查询的上限设为 2 个 Key。
+
+```sql
+CREATE TABLE key_read_demo (id INT PRIMARY KEY);
+INSERT INTO key_read_demo VALUES (1), (2), (3);
+SELECT /*+ SET_VAR(tidb_max_keys_read=2) */ COUNT(*) FROM key_read_demo;
+```
+
+查询需要扫描 3 个 Key，超过上限，因此 TiDB 返回以下错误。
+
+```
+ERROR 8274 (HY000): tidb_max_keys_read limit exceeded
+```
+
+要查看单条查询检查的 Key 数量，可以在同一会话中先执行 [`FLUSH STATUS`](/sql-statements/sql-statement-flush-status.md) 将 `tidb_keys_examined` 清零，再执行查询并查看计数。执行 `FLUSH STATUS` 需要 `RELOAD` 权限。如果没有该权限，可以在同一会话中分别读取查询前后的计数，用查询后的值减去查询前的值。
+
+以下示例仅对本次查询取消限制，查询结果和计数均为 `3`。
+
+```sql
+FLUSH STATUS;
+SELECT /*+ SET_VAR(tidb_max_keys_read=0) */ COUNT(*) FROM key_read_demo;
+SHOW SESSION STATUS LIKE 'tidb_keys_examined';
+DROP TABLE key_read_demo;
+```
+
 ## MySQL 兼容性
 
 - 不支持 `SELECT ... INTO @variable` 语法。
 - 不支持 `SELECT ... INTO DUMPFILE` 语法。
-- 不支持 MySQL 5.7 中支持的 `SELECT .. GROUP BY expr` 语法，而是匹配 MySQL 8.0 的行为，不按照默认的顺序进行排序。
+- 不支持 MySQL 5.7 中支持的 `SELECT .. GROUP BY expr` 语法，而是匹配 MySQL 8.x 的行为，不按照默认的顺序进行排序。
 - `SELECT ... TABLESAMPLE ...` 是 TiDB 的扩展语法，用于兼容其他数据库以及 [ISO/IEC 9075-2](https://standards.iso.org/iso-iec/9075/-2/ed-6/en/) 标准，但 MySQL 不支持该语法。
 
 ## 另请参阅

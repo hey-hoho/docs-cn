@@ -8,7 +8,7 @@ aliases: ['/docs-cn/dev/dashboard/dashboard-profiling/']
 
 > **注意：**
 >
-> 该功能面向数据库技术专家，建议非专家用户在 PingCAP 专业技术人员的指导下使用该功能。
+> 该功能面向数据库技术专家，建议非专家用户在 {{{ .company }}} 专业技术人员的指导下使用该功能。
 
 该页面允许用户**按需地**一键收集 TiDB、TiKV、PD、TiFlash 各个实例的当前性能数据。收集到的性能数据可显示为火焰图或有向无环图形式。
 
@@ -25,6 +25,8 @@ aliases: ['/docs-cn/dev/dashboard/dashboard-profiling/']
   > ARM 环境中暂不支持对 TiKV 和 TiFlash 的 CPU 开销情况进行分析。
 
 - Heap：TiDB、PD、TiKV 实例上各个内部函数的内存占用开销情况
+
+  > 从 v7.5 版本开始，支持获取 TiKV Heap Profile，并且需要 TiDB Dashboard 的运行环境中有 Perl 依赖，否则会报错。
 
 - Mutex：TiDB、PD 实例上各个处于等待状态的 Mutex 情况
 

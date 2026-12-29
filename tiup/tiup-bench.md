@@ -1,6 +1,7 @@
 ---
 title: 使用 TiUP bench 组件压测 TiDB
 aliases: ['/docs-cn/dev/tiup/tiup-bench/','/docs-cn/dev/reference/tools/tiup/bench/']
+summary: TiUP bench 组件集成了多种压测 workloads，包括 TPC-C、TPC-H、CH-benCHmark、YCSB 和自定义 SQL 文件。每种压测都有对应的命令和参数，可以通过 TiUP 运行。TPC-C 测试包括准备数据、运行测试、检查一致性和清理数据等步骤。TPC-H 测试也有类似的步骤，包括准备数据、运行测试和清理数据。YCSB 测试可以分别针对 TiDB 和 TiKV 节点进行，包括准备数据和运行测试。此外，还可以通过 RawSQL 文件进行测试，包括准备数据和执行查询。
 ---
 
 # 使用 TiUP bench 组件压测 TiDB
@@ -46,6 +47,7 @@ tiup bench rawsql # 以自定义 SQL 文件作为 workload 压测
 ```
 
 - `--host` 和 `--port` 支持以逗号分隔传入多个值，以启用客户端负载均衡。例如，当指定 `--host 172.16.4.1,172.16.4.2 --port 4000,4001` 时，负载程序将以轮询调度的方式连接到 172.16.4.1:4000, 172.16.4.1:4001, 172.16.4.2:4000, 172.16.4.2:4001 这 4 个实例上。
+- 本地部署的情况下，数据库的主机地址默认 `127.0.0.1`。如果没有部署到本地，请使用完整的 `tiup bench` 命令指定相关参数，例如：`tiup bench tpcc -H 192.168.169.31 -P 4000 -D tpcc -U root -P tidb --warehouses 4 --parts 4 prepare`
 - `--conn-params` 需要符合 [query string](https://en.wikipedia.org/wiki/Query_string) 格式，不同数据库支持不同参数，如：
     - `--conn-params tidb_isolation_read_engines='tiflash'` 设置 TiDB 通过 TiFlash 进行查询。
     - `--conn-params sslmode=disable` 设置连接 PostgreSQL 不启用加密。
@@ -143,7 +145,15 @@ Flags:
     tiup bench tpch --sf=1 prepare
     ```
 
-2. 运行 TPC-H 测试，根据是否检查结果执行相应命令：
+2. 收集统计信息：
+
+    对于 OLAP 场景，为了确保 TiDB 优化器能够生成最优的执行计划，请执行以下 SQL 语句提前收集统计信息。**务必确保将 [`tidb_analyze_column_options`](/system-variables.md#tidb_analyze_column_options-从-v830-版本开始引入) 系统变量的值设置为 `ALL`，否则统计信息收集可能会导致查询性能显著下降。**
+
+    ```sql
+    set global tidb_analyze_column_options='ALL';
+    ```
+
+3. 运行 TPC-H 测试，根据是否检查结果执行相应命令：
 
     - 检查结果：
 
@@ -157,7 +167,7 @@ Flags:
         tiup bench tpch --count=22 --sf=1 run
         ```
 
-3. 清理数据：
+4. 清理数据：
 
     ```shell
     tiup bench tpch cleanup

@@ -2,24 +2,42 @@
 #
 # This script is used to verify links in markdown docs.
 #
-# - External links are ignored in CI because these links may go down out of our contorl.
+# - External links are ignored in CI because these links may go down out of our control.
 # - Anchors are ignored
 # - Internal links conventions
 #   - Must be absolute and start from repo root
 #   - Only files in current directory and /media are allowed
 # - When a file was moved, all other references are required to be updated for now, even if alias are given
 #   - This is recommended because of less redirects and better anchors support.
+#
+# Install the pinned local tools with `npm ci --ignore-scripts --include=dev`.
 
-ROOT=$(unset CDPATH && cd $(dirname "${BASH_SOURCE[0]}")/.. && pwd)
-cd $ROOT
+ROOT=$(unset CDPATH && cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$ROOT" || exit 1
 
-yarn add markdown-link-check@3.8.1
+# Require the repo-local version installed from package-lock.json.
+if [ ! -x "$ROOT/node_modules/.bin/markdown-link-check" ]; then
+    echo "error: local markdown-link-check is missing or not executable. Run npm ci --ignore-scripts --include=dev." >&2
+    exit 1
+fi
+MLC_CMD=("$ROOT/node_modules/.bin/markdown-link-check")
 
 VERBOSE=${VERBOSE:-}
 CONFIG_TMP=$(mktemp)
 ERROR_REPORT=$(mktemp)
 
 trap 'rm -f $CONFIG_TMP $ERROR_REPORT' EXIT
+
+function in_array() {
+    local i=$1
+    shift
+    local a=("${@}")
+    local e
+    for e in "${a[@]}"; do
+        [[ "$e" == "$i" ]] && return 0;
+    done
+    return 1
+}
 
 # Check all directories starting with 'v\d.*' and dev.
 echo "info: checking links under $ROOT directory..."
@@ -33,7 +51,7 @@ fi
 while read -r tasks; do
     for task in $tasks; do
         (
-            output=$(yarn markdown-link-check --config "$CONFIG_TMP" "$task" -q)
+            output=$("${MLC_CMD[@]}" --config "$CONFIG_TMP" "$task" -q)
             if [ $? -ne 0 ]; then
                 printf "$output" >> $ERROR_REPORT
             fi
@@ -43,7 +61,7 @@ while read -r tasks; do
         ) &
     done
     wait
-done <<<"$(find "." -type f -not -path './node_modules/*' -name '*.md' | xargs -n 10)"
+done <<<"$(find "." -type f -name '*.md' -not -path './node_modules/*' -not -path './tmp/*' -not -path './.*/*' | xargs -n 10)"
 
 error_files=$(cat $ERROR_REPORT | grep 'FILE: ' | wc -l)
 error_output=$(cat $ERROR_REPORT)

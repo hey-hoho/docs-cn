@@ -7,8 +7,6 @@ summary: 了解如何自定义 TiUP 管理的监控组件的配置。
 
 使用 TiUP 部署 TiDB 集群时，TiUP 会同时自动部署 Prometheus、Grafana 和 Alertmanager 等监控组件，并且在集群扩容中自动为新增节点添加监控配置。
 
-需要注意的是，TiUP 会使用自己的配置参数覆盖监控组件的配置，如果你直接修改监控组件的配置文件，修改的配置文件可能在对集群进行 deploy/scale-out/scale-in/reload 等操作中被 TiUP 所覆盖，导致配置不生效。
-
 如果需要自定义 Prometheus、Grafana 和 Alertmanager 等监控组件的配置，请参考本文在 TiDB 集群的拓扑配置 topology.yaml 文件中添加对应的配置项。
 
 > **注意：**
@@ -74,6 +72,30 @@ monitoring_servers:
 
 上述配置后，在集群进行 deploy/scale-out/scale-in/reload 操作时，TiUP 会将 additional_scrape_conf 字段的内容会添加到 Prometheus 配置文件的对应参数中。
 
+### 自定义 Prometheus 外部标签
+
+从 TiUP v1.17.0 开始，你可以在拓扑文件中配置 Prometheus 全局 `external_labels`。
+
+1. 打开 TiDB 集群的拓扑配置文件 `topology.yaml`。
+
+2. 在 `monitoring_servers` 的配置部分添加 `external_labels` 字段。
+
+    以下为 `topology.yaml` 文件中的 `monitoring_servers` 配置示例：
+
+    ```yaml
+    monitoring_servers:
+    - host: xxxxxxx
+      external_labels:
+        environment: production
+        region: us-east-1
+    ```
+
+3. 不要配置保留 label `cluster` 和 `monitor`，也不要使用以 `__` 开头的 label 名；所有 label 名都必须符合 Prometheus 标签命名规则。
+
+完成上述配置后，当你部署、扩容、缩容或重载 TiDB 集群时，TiUP 会将 `external_labels` 字段渲染到 Prometheus 全局 `external_labels` 配置中。
+
+如果使用不支持该字段的早期版本 TiUP 打开拓扑配置文件，TiUP 不会忽略该字段，而是会解析拓扑配置失败。
+
 ## 自定义 Grafana 配置
 
 目前，TiUP 支持自定义 Grafana Dashboard 和其他配置。
@@ -113,7 +135,7 @@ grafana_servers:
       log.file.level: warning
       smtp.enabled: true
       smtp.host: {IP}:{port}
-      smtp.user: example@pingcap.com
+      smtp.user: example@example.com
       smtp.password: {password}
       smtp.skip_verify: true
 ```

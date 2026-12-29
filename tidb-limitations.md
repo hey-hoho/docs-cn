@@ -1,11 +1,16 @@
 ---
 title: TiDB 使用限制
 aliases: ['/docs-cn/dev/tidb-limitations/']
+summary: TiDB 中的使用限制包括标识符长度限制、数据库、表、视图、连接总个数限制、单个数据库和表的限制、单行限制、数据类型限制、SQL 语句限制和 TiKV 版本限制。
 ---
 
 # 使用限制
 
 本文会将详细描述 TiDB 中常见的使用限制，包括：标识符长度，最大支持的数据库、表、索引、分区表、序列等的个数。
+
+> **注意：**
+>
+> TiDB 高度兼容 MySQL 协议，也兼容了很多 MySQL 本身的限制，比如单个索引最多可包含 16 列。详细请参考[与 MySQL 兼容性对比](/mysql-compatibility.md)和 MySQL 官方文档。
 
 ## 标识符长度限制
 
@@ -50,18 +55,34 @@ aliases: ['/docs-cn/dev/tidb-limitations/']
 
 | 类型       | 最大限制（默认值）   |
 |:----------|:----------|
-| Size       | 默认为 6 MiB，可通过 [`txn-entry-size-limit`](/tidb-configuration-file.md#txn-entry-size-limit-从-v50-版本开始引入) 配置项调至 120 MiB |
+| Size       | 默认为 6 MiB，可通过 [`txn-entry-size-limit`](/tidb-configuration-file.md#txn-entry-size-limit-从-v4010-和-v500-版本开始引入) 配置项调至 120 MiB |
+
+## 索引的限制
+
+索引的最大长度为 3072 字节，相当于使用 4 字节 UTF-8 编码时的 768 个字符。单个索引列的数量限制为 16 个。
+
+你可以通过 [`max-index-length`](/tidb-configuration-file.md#max-index-length) 配置项调整此限制。
 
 ## 数据类型限制
 
-| 类型       | 最大限制   |
-|:----------|:----------|
-| CHAR       | 256 字符      |
-| BINARY     | 256 字节      |
-| VARBINARY  | 65535 字节    |
-| VARCHAR    | 16383 字符    |
-| TEXT       | 默认为 6291456 字节（即 6 MiB），可调至 125829120 字节（即 120 MiB）      |
-| BLOB       | 默认为 6291456 字节（即 6 MiB），可调至 125829120 字节（即 120 MiB）      |
+> **注意：**
+>
+> - `TEXT` 和 `BLOB` 的大小限制与 MySQL 中对应数据类型的限制一致。如需存储超过 65,535 字节的值，请使用 `MEDIUMTEXT`、`LONGTEXT`、`MEDIUMBLOB` 或 `LONGBLOB`。
+> - 每个值的大小不能超过其数据类型的大小限制，同时整行数据的大小不能超过单行大小限制。你可以通过 [`txn-entry-size-limit`](/tidb-configuration-file.md#txn-entry-size-limit-从-v4010-和-v500-版本开始引入) 配置项进行调整。
+
+| 类型       | 数据类型大小限制 | 单行大小限制 |
+|:-----------|:----------------|:-------------|
+| CHAR       | 255 个字符                    | 默认为 6 MiB，最大可调整至 120 MiB |
+| BINARY     | 255 字节                      | 默认为 6 MiB，最大可调整至 120 MiB |
+| VARBINARY  | 65,535 字节                   | 默认为 6 MiB，最大可调整至 120 MiB |
+| VARCHAR    | 16,383 个字符（utf8mb4 字符集） | 默认为 6 MiB，最大可调整至 120 MiB |
+| TEXT       | 65,535 字节                   | 默认为 6 MiB，最大可调整至 120 MiB |
+| BLOB       | 65,535 字节                   | 默认为 6 MiB，最大可调整至 120 MiB |
+| MEDIUMTEXT | 16,777,215 字节               | 默认为 6 MiB，最大可调整至 120 MiB |
+| LONGTEXT   | 4,294,967,295 字节            | 默认为 6 MiB，最大可调整至 120 MiB |
+| MEDIUMBLOB | 16,777,215 字节               | 默认为 6 MiB，最大可调整至 120 MiB |
+| LONGBLOB   | 4,294,967,295 字节            | 默认为 6 MiB，最大可调整至 120 MiB |
+| JSON       | 未单独指定                     | 默认为 6 MiB，最大可调整至 120 MiB |
 
 ## SQL Statements 的限制
 

@@ -18,7 +18,7 @@ summary: 介绍如何使用 TiDB Lightning 从 Parquet 文件迁移数据到 TiD
 
 本节描述如何从 Hive 中导出能被 TiDB Lightning 读取的 Parquet 文件。
 
-Hive 中每个表都能通过标注 `STORED AS PARQUET LOCATION '/path/in/hdfs'` 的形式将表数据导出到 Parquet 文件中。因此，如果你需要导出一张名叫 `test` 的表，请执行以下步骤：
+你可以通过指定 `STORED AS PARQUET LOCATION '/path/in/hdfs'` 将 Hive 中的每个表导出为 Parquet 文件。因此，如果你需要导出一张名叫 `test` 的表，请执行以下步骤：
 
 1. 在 Hive 中执行如下 SQL 语句：
 
@@ -41,9 +41,9 @@ Hive 中每个表都能通过标注 `STORED AS PARQUET LOCATION '/path/in/hdfs'`
     DROP TABLE temp;
     ```
 
-3. 从 Hive 导出的 Parquet 文件可能不带有 `.parquet` 的后缀，无法被 TiDB Lightning 正确识别。因此，在进行导入之前，需要对导出的文件进行重命名，添加 `.parquet` 后缀。
+3. 从 Hive 导出的 Parquet 文件可能不带有 `.parquet` 后缀，因此 TiDB Lightning 无法正确识别这些文件。在进行导入之前，需要对这些文件进行重命名，添加 `.parquet` 后缀，将完整的文件名修改为 TiDB Lightning 能识别的格式，例如 `${db_name}.${table_name}.parquet`。更多文件类型和命名规则，请参考 [TiDB Lightning 数据源](/tidb-lightning/tidb-lightning-data-source.md)。你也可以通过设置正确的[自定义表达式](/tidb-lightning/tidb-lightning-data-source.md#自定义文件匹配)匹配数据文件。
 
-4. 将所有 Parquet 文件放到统一目录下，例如 `/data/my_datasource/` 或 `s3://my-bucket/sql-backup`。TiDB Lightning 将递归地寻找该目录及其子目录内的所有 `.parquet` 文件。
+4. 将所有 Parquet 文件放到统一目录下，例如 `/data/my_datasource/` 或 `s3://my-bucket/sql-backup`。TiDB Lightning 将递归搜索该目录及其子目录内的所有 `.parquet` 文件。
 
 ## 第 2 步：创建目标表结构
 
@@ -69,7 +69,9 @@ level = "info"
 file = "tidb-lightning.log"
 
 [tikv-importer]
-# "local"：默认使用该模式，适用于 TiB 级以上大数据量，但导入期间下游 TiDB 无法对外提供服务。
+# "local"：默认使用该模式，适用于 TiB 级以上大数据量。导入期间，下游 TiDB 只能提供有限服务。如果 TiDB Lightning 版本为 v6.2.0 及以上且 TiDB 版本为 v6.1.0 及以上，TiDB Lightning 默认只会暂停目标表对应 Region 的调度。导入仍可能影响集群性能。
+# 导入期间，请勿对目标表执行 DDL 或 DML 操作。
+# 避免读取目标表，因为读取结果可能不一致。
 backend = "local"
 # # "tidb"：TiB 级以下数据量也可以采用 `tidb` 后端模式，下游 TiDB 可正常提供服务。关于导入模式更多信息请参阅：https://docs.pingcap.com/zh/tidb/stable/tidb-lightning-overview#tidb-lightning-整体架构
 # 设置排序的键值对的临时存放地址，目标路径必须是一个空目录，目录空间须大于待导入数据集的大小。建议设为与 `data-source-dir` 不同的磁盘目录并使用闪存介质，独占 I/O 会获得更好的导入性能。
@@ -81,12 +83,12 @@ data-source-dir = "${data-path}" # 本地或 S3 路径，例如：'s3://my-bucke
 
 [tidb]
 # 目标集群的信息
-host = ${host}                # 例如：172.16.32.1
-port = ${port}                # 例如：4000
-user = "${user_name}"         # 例如："root"
-password = "${password}"      # 例如："rootroot"
+host = "${host}"            # 例如：172.16.32.1
+port = ${port}              # 例如：4000
+user = "${user_name}"     # 例如："root"
+password = "${password}"  # 例如："rootroot"
 status-port = ${status-port}  # 导入过程 Lightning 需要在从 TiDB 的“状态端口”获取表结构信息，例如：10080
-pd-addr = "${ip}:${port}"     # 集群 PD 的地址，Lightning 通过 PD 获取部分信息，例如 172.16.31.3:2379。当 backend = "local" 时 status-port 和 pd-addr 必须正确填写，否则导入将出现异常。
+pd-addr = "${ip}:${port}" # 集群 PD 的地址，Lightning 通过 PD 获取部分信息，例如 172.16.31.3:2379。当 backend = "local" 时 status-port 和 pd-addr 必须正确填写，否则导入将出现异常。
 ```
 
 关于配置文件更多信息，可参阅 [TiDB Lightning 配置参数](/tidb-lightning/tidb-lightning-configuration.md)。
@@ -114,7 +116,6 @@ pd-addr = "${ip}:${port}"     # 集群 PD 的地址，Lightning 通过 PD 获取
 
     - 通过 `grep` 日志关键字 `progress` 查看进度，默认 5 分钟更新一次。
     - 通过监控面板查看进度，请参考 [TiDB Lightning 监控](/tidb-lightning/monitor-tidb-lightning.md)。
-    - 通过 Web 页面查看进度，请参考 [Web 界面](/tidb-lightning/tidb-lightning-web-interface.md)。
 
     导入完毕后，TiDB Lightning 会自动退出。
 
